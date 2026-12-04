@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ErrorState, Skeleton } from '../../components/ui/States';
 
 type Status = { connected: boolean; updatedAt: string | null };
+const diagnosticCodes=new Set(['INVALID_AI_KEY','AI_MODEL_UNAVAILABLE','AI_PERMISSION_DENIED','AI_VALIDATION_FAILED','AI_UNAVAILABLE','AI_RATE_LIMITED']);
 const messages: Record<string,string> = {
   REAUTH_REQUIRED: 'Sign out and sign in again before changing your API key.',
   INVALID_AI_KEY: 'Gemini rejected this key or it cannot access the configured model.',
@@ -28,6 +29,10 @@ async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string) {
   if (!response.ok) {
     const payload = await response.json().catch(()=>null);
     const code:unknown = payload?.error?.code;
+    if(typeof code==='string'&&diagnosticCodes.has(code)&&typeof payload?.error?.message==='string'){
+      const requestId=typeof payload.error.requestId==='string'?payload.error.requestId:'';
+      throw new Error(payload.error.message+(requestId?' Request ID: '+requestId:''));
+    }
     throw new Error(typeof code==='string' && Object.hasOwn(messages,code)?messages[code]:response.status===401?'Your session expired. Sign in again.':response.status===400?'Check your API key format.':'Request failed. Refresh before retrying.');
   }
 }
