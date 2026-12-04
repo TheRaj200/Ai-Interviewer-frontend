@@ -35,7 +35,7 @@ export function Login() {
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
         <p className="mt-2 text-sm text-muted">Continue with your Google account.</p>
-        <Button className="mt-7 w-full" pending={pending} disabled={session.isPending} onClick={() => void signIn()}>
+        <Button variant="primary" className="mt-7 w-full" pending={pending} disabled={session.isPending} onClick={() => void signIn()}>
           Continue with Google
         </Button>
         {(error || params.has('error')) && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">{error || 'Sign-in was not completed. Please try again.'}</p>}

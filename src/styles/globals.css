@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: "Geist Variable", sans-serif;
   --font-mono: "Geist Mono Variable", monospace;
@@ -18,8 +20,7 @@
   --accent: #4338ca;
   --skeleton: #e2e8f0;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     color-scheme: dark;
     --canvas: #10121a;
     --ink: #f1f5f9;
@@ -28,7 +29,6 @@
     --surface: #191d29;
     --accent: #a5b4fc;
     --skeleton: #303747;
-  }
 }
 body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -43,3 +43,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .skeleton { background: var(--skeleton); animation: pulse 1.5s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .action { transition: none; } }
+
+@layer components {
+  .field { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 12px; color: var(--ink); }
+  .field[aria-invalid="true"] { border-color: #dc2626; }
+  .field:disabled { opacity: .6; }
+  .primary-action { background: #4f46e5; color: white; border-color: transparent; }
+  .primary-action:hover:not(:disabled) { background: #4338ca; }
+  .danger-action { background: #b91c1c; color: white; border-color: transparent; }
+  .danger-action:hover:not(:disabled) { background: #991b1b; }
+}
+dialog::backdrop { background: rgb(15 23 42 / .55); }
+dialog[open] { animation: dialog-enter 160ms ease-out; }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }

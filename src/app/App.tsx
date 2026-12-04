@@ -7,12 +7,16 @@ import { authClient } from '../features/auth/client';
 import { Login } from '../features/auth/Login';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { Button } from '../components/ui/Button';
+import { ThemeSelect } from '../components/ui/ThemeSelect';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { EmptyState } from '../components/ui/States';
 
 function Dashboard() {
   const { data } = authClient.useSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   async function signOut() {
     setPending(true);
     try {
@@ -30,14 +34,12 @@ function Dashboard() {
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div className="flex items-center gap-2 font-medium"><Terminal size={21} aria-hidden="true" /> AI Interviewer</div>
-        <Button pending={pending} onClick={() => void signOut()}>Sign out</Button>
+        <div className="flex flex-wrap items-center gap-3"><ThemeSelect /><Button pending={pending} onClick={() => setConfirm(true)}>Sign out</Button></div>
       </header>
       <h1 className="mt-10 text-2xl font-semibold tracking-tight">Your preparation</h1>
       <p className="mt-2 break-words text-sm text-muted">{data?.user.name}</p>
-      <section className="mt-8 rounded-xl border border-line p-6">
-        <h2 className="font-medium">Your workspace</h2>
-        <p className="mt-2 text-sm text-muted">Practice and interview features are not available yet.</p>
-      </section>
+      <div className="mt-8"><EmptyState title="Your workspace" description="Practice and interview features are not available yet." /></div>
+      <ConfirmDialog open={confirm} title="Sign out?" description="You can sign in again at any time." confirmLabel="Sign out" pending={pending} onCancel={() => setConfirm(false)} onConfirm={() => void signOut()} />
     </main>
   );
 }
