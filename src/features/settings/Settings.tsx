@@ -61,7 +61,7 @@ export function Settings() {
       if(next==='save'){setKey('');setShow(false);}
     } finally {setAction(null);setConfirm(false);}
   }
-  function save(e:FormEvent){e.preventDefault();if(/^[A-Za-z0-9_-]{20,256}$/.test(key.trim()))void execute('save');else setError('Enter a valid API key format.');}
+  function save(e:FormEvent){e.preventDefault();if(/^[A-Za-z0-9_.-]{20,256}$/.test(key.trim()))void execute('save');else setError('Enter a valid API key format.');}
   const connected=status.data?.data.connected===true;
   return <div className="space-y-6">
     <header><h1 className="text-3xl font-semibold tracking-tight">Settings</h1><p className="mt-2 text-sm text-muted">Manage your AI connection.</p></header>
