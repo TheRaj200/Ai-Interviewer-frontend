@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, LayoutDashboard, LogOut, Terminal, ShieldCheck } from 'lucide-react';
+import { BookOpen, LayoutDashboard, LogOut, Terminal, ShieldCheck, Settings } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authClient } from '../../features/auth/client';
@@ -10,7 +10,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 import { useProfile } from '../../features/admin/access';
 
-const links = [{ to: '/dashboard', label: 'Overview', icon: LayoutDashboard }, { to: '/practice', label: 'Practice', icon: BookOpen }];
+const links = [{ to: '/dashboard', label: 'Overview', icon: LayoutDashboard }, { to: '/practice', label: 'Practice', icon: BookOpen }, {to:'/settings',label:'Settings',icon:Settings}];
 
 export function AppShell() {
   const { data } = authClient.useSession();

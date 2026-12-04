@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Sparkles, ShieldCheck, Eye, EyeOff, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { authClient } from '../auth/client';
+import { api } from '../../lib/api';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Fields';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { ErrorState, Skeleton } from '../../components/ui/States';
+
+type Status = { connected: boolean; updatedAt: string | null };
+const messages: Record<string,string> = {
+  REAUTH_REQUIRED: 'Sign out and sign in again before changing your API key.',
+  INVALID_AI_KEY: 'Gemini rejected this key or it cannot access the configured model.',
+  AI_RATE_LIMITED: 'Gemini rate limit reached. Try again later.',
+  RATE_LIMITED: 'Too many attempts. Try again shortly.',
+  AI_UNAVAILABLE: 'Gemini could not be reached. Try again later.',
+  AI_KEY_REQUIRED: 'Connect a Gemini API key first.',
+  CREDENTIAL_CONFLICT: 'Your credential changed in another request. Refresh and try again.',
+};
+async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string) {
+  const url = new URL('/api/v1/ai/credentials'+(method==='POST'?'/validate':''), import.meta.env.VITE_API_URL || window.location.origin);
+  const response = await fetch(url, {
+    method, credentials:'include', signal:AbortSignal.timeout(20000),
+    ...(method==='PUT'?{headers:{'Content-Type':'application/json'},body:JSON.stringify({apiKey:key})}:{}),
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(()=>null);
+    const code:unknown = payload?.error?.code;
+    throw new Error(typeof code==='string' && Object.hasOwn(messages,code)?messages[code]:response.status===401?'Your session expired. Sign in again.':response.status===400?'Check your API key format.':'Request failed. Refresh before retrying.');
+  }
+}
+
+export function Settings() {
+  const { data } = authClient.useSession();
+  const cache = useQueryClient();
+  const queryKey = ['ai-credentials', data?.user.id];
+  const status = useQuery({queryKey, enabled:!!data, queryFn:({signal})=>api<{data:Status}>('/ai/credentials',signal),retry:false});
+  const [key,setKey]=useState('');
+  const [show,setShow]=useState(false);
+  const [editing,setEditing]=useState(false);
+  const [action,setAction]=useState<'save'|'test'|'remove'|null>(null);
+  const [confirm,setConfirm]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  function reset(){setKey('');setShow(false);setEditing(false);}
+  async function execute(next:'save'|'test'|'remove'){
+    if(action)return;
+    setAction(next);setError('');setNotice('');
+    try {
+      if(next==='save') {
+        await credentialRequest('PUT',key.trim());
+        reset();
+      } else if(next==='test') await credentialRequest('POST');
+      else {await credentialRequest('DELETE');reset();}
+      await cache.invalidateQueries({queryKey});
+      setNotice(next==='save'?'API key connected.':next==='test'?'Gemini model access verified.':'API key removed.');
+    } catch(e) {
+      setError(e instanceof Error && e.name==='Error'?e.message:'Unable to complete the request. Refresh and try again.');
+      if(next==='save'){setKey('');setShow(false);}
+    } finally {setAction(null);setConfirm(false);}
+  }
+  function save(e:FormEvent){e.preventDefault();if(/^[A-Za-z0-9_-]{20,256}$/.test(key.trim()))void execute('save');else setError('Enter a valid API key format.');}
+  const connected=status.data?.data.connected===true;
+  return <div className="space-y-6">
+    <header><h1 className="text-3xl font-semibold tracking-tight">Settings</h1><p className="mt-2 text-sm text-muted">Manage your AI connection.</p></header>
+    <section className="brand-glass overflow-hidden rounded-2xl">
+      <div className="brand-accent-bar"/>
+      <div className="space-y-6 p-5 sm:p-8">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="topic-icon tone-violet"><Sparkles size={23} aria-hidden="true"/></span>
+          <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold">Gemini API</h2><p className="mt-1 text-sm text-muted">Bring your own API key</p></div>
+          {!status.isPending&&!status.isError&&<span className={connected?'difficulty difficulty-easy':'text-sm text-muted'}>{connected?'Connected':'Not connected'}</span>}
+        </div>
+        {status.isPending?<div role="status" aria-label="Loading connection"><Skeleton className="h-28"/></div>:status.isError?<ErrorState title="Could not load connection" description="Try again before changing your key." onRetry={()=>void status.refetch()}/>:<>
+          {connected&&!editing?<div className="space-y-4">
+            <div className="rounded-xl border border-line p-4"><p className="text-sm font-medium">Stored API key</p><p className="mt-2 font-mono tracking-widest" aria-label="Key hidden">••••••••••••••••</p>{status.data?.data.updatedAt&&<p className="mt-2 text-xs text-muted">Last updated {new Date(status.data.data.updatedAt).toLocaleString()}</p>}</div>
+            <div className="flex flex-wrap gap-2"><Button variant="primary" pending={action==='test'} disabled={!!action} onClick={()=>void execute('test')}>Test connection</Button><Button disabled={!!action} onClick={()=>{setEditing(true);setNotice('');setError('');}}>Replace key</Button><Button variant="danger" disabled={!!action} onClick={()=>setConfirm(true)}>Remove</Button></div>
+          </div>:<form onSubmit={save} className="space-y-4">
+            <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><Input label={connected?'New API key':'API key'} type={show?'text':'password'} value={key} onChange={e=>setKey(e.target.value)} required minLength={20} maxLength={256} autoComplete="off" spellCheck={false} disabled={!!action} placeholder="Enter your Gemini API key"/></div><Button aria-label={show?'Hide API key':'Show API key'} aria-pressed={show} disabled={!!action} onClick={()=>setShow(v=>!v)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</Button></div>
+            <div className="flex flex-wrap items-center gap-2"><Button variant="primary" type="submit" pending={action==='save'} disabled={!!action||!key.trim()}>{connected?'Validate and replace':'Validate and connect'}</Button>{connected&&<Button disabled={!!action} onClick={reset}>Cancel</Button>}</div>
+          </form>}
+          <div className="flex items-start gap-2 rounded-xl border border-line p-4 text-sm text-muted"><ShieldCheck size={20} className="shrink-0 accent-indigo" aria-hidden="true"/><p>Your key is encrypted on the server and is never displayed again. Gemini usage is billed or limited by your own Google account. Changing or removing a key requires a recent sign-in.</p></div>
+          <a className="inline-flex items-center gap-2 text-sm font-medium accent-indigo underline underline-offset-4" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a Gemini API key <ExternalLink size={15} aria-hidden="true"/></a>
+        </>}
+        {error&&<p role="alert" className="rounded-lg border border-red-500/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+        {notice&&<p role="status" className="flex items-center gap-2 text-sm difficulty-easy"><CheckCircle2 size={18} aria-hidden="true"/>{notice}</p>}
+      </div>
+    </section>
+    <ConfirmDialog open={confirm} title="Remove Gemini API key?" description="AI features will require a new key. This removes the stored credential but does not revoke it in your Google account." confirmLabel="Remove key" destructive pending={action==='remove'} onCancel={()=>setConfirm(false)} onConfirm={()=>void execute('remove')}/>
+  </div>;
+}
