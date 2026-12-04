@@ -21,7 +21,7 @@ function play(r:Resources,data:string,mime:string){
  const source=r.context.createBufferSource();source.buffer=buffer;source.connect(r.context.destination);
  r.next=Math.max(r.next,r.context.currentTime+0.025);r.sources.add(source);source.onended=()=>r.sources.delete(source);source.start(r.next);r.next+=buffer.duration;
 }
-export function Voice({id,enabled}:{id:string;enabled:boolean}){
+export function Voice({id,enabled,followup=false}:{id:string;enabled:boolean;followup?:boolean}){
  const resource=useRef<Resources|null>(null);const alive=useRef(false);
  const [state,setState]=useState<'idle'|'connecting'|'listening'|'speaking'|'error'>('idle');const [error,setError]=useState('');
  function stop(){const r=resource.current;resource.current=null;if(r)dispose(r);if(alive.current)setState('idle');}
@@ -55,7 +55,7 @@ export function Voice({id,enabled}:{id:string;enabled:boolean}){
    const node=new AudioWorkletNode(context,'pcm-capture');current.node=node;
    const source=context.createMediaStreamSource(stream);const silent=context.createGain();silent.gain.value=0;source.connect(node);node.connect(silent);silent.connect(context.destination);
    node.port.onmessage=(event:MessageEvent<ArrayBuffer>)=>{if(!valid())return;try{session.sendRealtimeInput({audio:{data:encode(event.data),mimeType:'audio/pcm;rate=16000'}});}catch{fail('Microphone stream interrupted.');}};
-   session.sendRealtimeInput({text:'Begin the interview by asking the supplied question.'});
+   session.sendRealtimeInput({text:followup?'Begin the follow-up discussion about my locked solution. Ask one code-specific question.':'Begin the interview by asking the supplied question.'});
    current.expiry=window.setTimeout(()=>fail('Voice token expired.'),Math.max(0,Date.parse(grant.expireTime)-Date.now()));
    setState('listening');
   }catch{if(r&&resource.current===r){resource.current=null;dispose(r);}if(alive.current){setError('Unable to connect voice. Check microphone permission, Gemini Live configuration and quota.');setState('error');}}
