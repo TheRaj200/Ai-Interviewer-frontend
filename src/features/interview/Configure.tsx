@@ -1,0 +1,38 @@
+import { useRef,useState } from 'react';
+import type { FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link,useNavigate } from 'react-router-dom';
+import { Mic,Code2,Terminal,ArrowRight } from 'lucide-react';
+import { useAuthSession } from '../auth/client';
+import { useTopics } from '../practice/queries';
+import { api } from '../../lib/api';
+import { Button } from '../../components/ui/Button';
+import { Select } from '../../components/ui/Fields';
+import { ErrorState,Skeleton,EmptyState } from '../../components/ui/States';
+import { interviewRequest } from './api';
+import type { Interview,Selection } from './api';
+
+export function Configure(){
+ const navigate=useNavigate();const {data}=useAuthSession();const topics=useTopics();
+ const active=useQuery({queryKey:['active-interview',data?.user.id],queryFn:({signal})=>interviewRequest<Interview|null>('/interviews/active','GET',undefined,signal),enabled:!!data,staleTime:0,retry:false});
+ const credential=useQuery({queryKey:['ai-credentials',data?.user.id],queryFn:({signal})=>api<{data:{connected:boolean}}>('/ai/credentials',signal),enabled:!!data,retry:false});
+ const [form,setForm]=useState<Selection>({topicSlug:'',difficulty:'easy',kind:'coding',language:'english'});
+ const [busy,setBusy]=useState(false);const [error,setError]=useState('');const request=useRef<{fingerprint:string;id:string}|null>(null);
+ function change(patch:Partial<Selection>){setForm(f=>({...f,...patch}));request.current=null;}
+ async function start(e:FormEvent){e.preventDefault();if(busy||!form.topicSlug)return;setBusy(true);setError('');
+ const fingerprint=JSON.stringify(form);if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,id:crypto.randomUUID()};
+ try{const result=await interviewRequest<Interview>('/interviews','POST',{...form,requestId:request.current.id});if(result.status==='terminated'){request.current=null;throw new Error('Question generation ended. Start a new interview.');}navigate('/interview/'+result.id);}
+ catch(e){setError(e instanceof Error?e.message:'Unable to start');await active.refetch();}finally{setBusy(false);}}
+ return <div className="space-y-6"><header><h1 className="text-3xl font-semibold tracking-tight">Interview setup</h1><p className="mt-2 text-sm text-muted">Configure a technical interview powered by Gemini.</p></header>
+ <section className="auth-preview rounded-2xl p-6 sm:p-8"><Terminal className="text-violet-200" size={28}/><h2 className="mt-4 text-2xl font-semibold">Technical interview</h2><p className="auth-preview-muted mt-2 text-sm">AI-generated questions. Server-controlled timing. No manual pause.</p></section>
+ {active.isPending||credential.isPending||topics.isPending?<Skeleton className="h-64"/>:active.isError||credential.isError||topics.isError?<ErrorState title="Unable to load setup" description="Check your connection." onRetry={()=>{void active.refetch();void credential.refetch();void topics.refetch();}}/>:active.data?<section className="brand-glass rounded-2xl p-6"><h2 className="font-semibold">Interview already active</h2><p className="mt-2 text-sm text-muted">Reconnect to your current interview if it is still available.</p><Link className="primary-action mt-4 inline-flex rounded-lg px-4 py-3 text-sm font-medium" to={'/interview/'+active.data.id}>Open interview</Link></section>:!credential.data?.data.connected?<EmptyState title="Connect Gemini first" description="Your own API key powers interview generation." action={<Link to="/settings" className="accent-indigo underline">Open settings</Link>}/>:!topics.data?.data.length?<EmptyState title="No topics available" description="Ask an administrator to create an active topic."/>:<form onSubmit={start} className="brand-glass space-y-5 rounded-2xl p-5 sm:p-8">
+ <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2"><Select label="Topic" required value={form.topicSlug} onChange={e=>change({topicSlug:e.target.value})}><option value="">Choose topic</option>{topics.data.data.map(t=><option key={t.slug} value={t.slug}>{t.name}</option>)}</Select>
+ <Select label="Difficulty" value={form.difficulty} onChange={e=>change({difficulty:e.target.value as Selection['difficulty']})}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></Select>
+ <Select label="Question type" value={form.kind} onChange={e=>change({kind:e.target.value as Selection['kind']})}><option value="coding">Coding</option><option value="debugging">Debugging</option><option value="theory" disabled>Theory (voice integration pending)</option></Select>
+ <Select label="Language" value={form.language} onChange={e=>change({language:e.target.value as Selection['language']})}><option value="english">English</option><option value="hindi">Hindi</option><option value="hinglish">Hinglish</option></Select></fieldset>
+ <div className="flex flex-wrap gap-4 text-sm text-muted"><span className="flex items-center gap-2"><Code2 size={17}/> {form.difficulty==='hard'?20:10} minutes</span><span className="flex items-center gap-2"><Mic size={17}/> Voice integration pending</span></div>
+ <p className="text-sm text-muted">This is an unranked coding preview. Code execution and AI evaluation are not enabled yet.</p>
+ {error&&<p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+ <Button type="submit" variant="primary" pending={busy} disabled={!form.topicSlug}>{busy?'Generating question…':'Start interview'}<ArrowRight size={17}/></Button>
+ </form>}</div>;
+}

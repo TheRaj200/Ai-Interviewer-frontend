@@ -1,0 +1,58 @@
+import { useCallback,useEffect,useRef,useState,lazy,Suspense } from 'react';
+import { Link,useParams } from 'react-router-dom';
+import { Timer,MicOff,Sparkles,LogOut } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { ErrorState,Skeleton } from '../../components/ui/States';
+import { Camera } from './Camera';
+import { interviewRequest } from './api';
+import type { Interview } from './api';
+const Editor=lazy(()=>import('./Editor'));
+const isLive=(row:Interview)=>['active','generating','extension_offer'].includes(row.status);
+function Workspace({id}:{id:string}){
+ const path='/interviews/'+id;
+ const [row,setRow]=useState<Interview|null>(null);const latest=useRef<Interview|null>(null);
+ const [code,setCode]=useState('');const local=useRef('');const saved=useRef('');const initialized=useRef(false);
+ const [busy,setBusy]=useState(false);const locked=useRef(false);const [error,setError]=useState('');const [confirm,setConfirm]=useState(false);const [remaining,setRemaining]=useState(0);const clock=useRef({server:0,local:0});const lastHeartbeat=useRef(0);const alive=useRef(false);
+ const apply=useCallback((next:Interview)=>{if(!alive.current)return;latest.current=next;setRow(next);clock.current={server:Date.parse(next.serverNow),local:performance.now()};
+ if(!initialized.current&&next.status!=='generating'){initialized.current=true;local.current=next.draft??'';saved.current=local.current;setCode(local.current);}
+ },[]);
+ const sync=useCallback(async()=>{const next=await interviewRequest<Interview>(path);apply(next);return next;},[path,apply]);
+ const operation=useCallback(async(action:'tick'|'submit'|'extend'|'decline'|'terminate')=>{
+ if(locked.current)return;locked.current=true;if(action!=='tick')setBusy(true);
+ try{
+ let current=latest.current??await sync();
+ if(!isLive(current))return;
+ if(action==='terminate'){apply(await interviewRequest<Interview>(path+'/terminate','POST'));return;}
+ if(action==='tick'&&current.status==='generating'){await sync();return;}
+ if(action==='tick'&&(clock.current.server+performance.now()-clock.current.local>=Date.parse(current.deadline))){current=await sync();}
+ if(!isLive(current))return;
+ if((action==='tick'||action==='submit')&&current.status==='active'&&current.selection.kind!=='theory'&&local.current!==saved.current){
+ const snapshot=local.current;current=await interviewRequest<Interview>(path+'/draft','PUT',{expectedRevision:current.revision,code:snapshot});saved.current=snapshot;apply(current);}
+ if(action==='submit'){if(local.current!==saved.current)throw new Error('Code changed during save. Submit again.');apply(await interviewRequest<Interview>(path+'/submit','POST',{expectedRevision:current.revision}));}
+ else if(action==='extend'||action==='decline'){apply(await interviewRequest<Interview>(path+'/extension','POST',{expectedRevision:current.revision,accept:action==='extend'}));}
+ else if(action==='tick'&&performance.now()-lastHeartbeat.current>=5000){apply(await interviewRequest<Interview>(path+'/heartbeat','POST'));lastHeartbeat.current=performance.now();}
+ setError('');
+ }catch(e){if(alive.current)setError(e instanceof Error?e.message:'Connection interrupted');try{await sync();}catch{}}
+ finally{locked.current=false;if(alive.current){setBusy(false);if(action==='terminate')setConfirm(false);}}
+ },[path,apply,sync]);
+ useEffect(()=>{alive.current=true;void operation('tick');const interval=window.setInterval(()=>void operation('tick'),2000);return()=>{alive.current=false;window.clearInterval(interval);};},[operation]);
+ useEffect(()=>{const tick=()=>{if(latest.current)setRemaining(Math.max(0,Math.ceil((Date.parse(latest.current.deadline)-clock.current.server-performance.now()+clock.current.local)/1000)));};tick();const interval=window.setInterval(tick,250);return()=>window.clearInterval(interval);},[]);
+ useEffect(()=>{if(!row||!isLive(row))return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[row]);
+ if(!row)return <main className="brand-canvas min-h-dvh p-6">{error?<ErrorState title="Could not load interview" description={error} onRetry={()=>void operation('tick')}/>:<Skeleton className="h-64"/>}<Link to="/interviews" className="mt-4 inline-block accent-indigo">Back to setup</Link></main>;
+ if(!isLive(row))return <main className="brand-canvas flex min-h-dvh items-center justify-center p-5"><section className="brand-glass w-full max-w-lg space-y-4 rounded-2xl p-8"><h1 className="text-2xl font-semibold">{row.status==='submitted'?'Code submitted':'Interview ended'}</h1><p className="text-sm text-muted">{row.status==='submitted'?'Your last saved code was submitted. Evaluation is not available yet.':'This interview cannot be resumed.'}</p><p className="text-xs text-muted">Unranked session · No leaderboard points</p><Link to="/interviews" className="primary-action inline-flex rounded-lg px-4 py-3 text-sm">Back to interviews</Link></section></main>;
+ const time=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+ const offer=row.status==='extension_offer';
+ const editable=row.status==='active'&&remaining>0&&!busy&&!error&&row.selection.kind!=='theory';
+ return <main className="brand-canvas min-h-dvh p-3 sm:p-6"><div className="mx-auto max-w-[1600px] space-y-4">
+ <header className="brand-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"><div><h1 className="font-semibold">Interview room</h1><p className="text-xs capitalize text-muted">{row.selection.topicSlug} · {row.selection.difficulty} · Unranked</p></div><div className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-2 font-mono text-xl tabular-nums"><Timer size={20} className="accent-indigo"/>{time}</span><Button variant="danger" disabled={busy||offer} onClick={()=>setConfirm(true)}><LogOut size={16}/> End interview</Button></div></header>
+ {error&&<p role="alert" className="brand-glass rounded-xl p-3 text-sm text-red-700 dark:text-red-300">{error} · Reconnecting; timer continues.</p>}
+ <div className="grid gap-4 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]"><aside className="space-y-4"><section className="auth-preview rounded-2xl p-5"><div className="flex items-center gap-3"><span className="brand-mark grid size-12 place-items-center rounded-xl"><Sparkles size={25}/></span><div><h2 className="font-semibold">AI Interviewer</h2><p className="auth-preview-muted text-xs">Text question · Voice not connected</p></div></div><p className="auth-preview-muted mt-4 flex items-center gap-2 text-sm"><MicOff size={16}/> Audio integration pending</p></section><Camera/><section className="brand-glass rounded-2xl p-5"><h2 className="font-semibold">{row.question?.title??'Generating question…'}</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed">{row.question?.prompt??'Waiting for Gemini.'}</p></section></aside>
+ <section className="brand-glass min-w-0 rounded-2xl p-4 sm:p-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Code workspace</h2><span className="text-xs text-muted">{local.current===saved.current?'Saved':'Unsaved changes'}</span></div>
+ {row.selection.kind==='theory'?<p className="text-sm text-muted">Theory voice interviews are not enabled yet.</p>:<><Suspense fallback={<Skeleton className="h-80"/>}><Editor value={code} editable={editable} onChange={v=>{local.current=v;setCode(v);}}/></Suspense><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted">Execution and AI evaluation pending.</p><Button variant="primary" pending={busy} disabled={!editable} onClick={()=>void operation('submit')}>Submit code</Button></div></>}
+ </section></div>
+ <ConfirmDialog open={offer} title="Need 10 more minutes?" description={'You can extend once. Time to decide: '+remaining+' seconds. No response submits the saved code.'} confirmLabel="Yes, extend" pending={busy} onCancel={()=>void operation('decline')} onConfirm={()=>void operation('extend')}/>
+ <ConfirmDialog open={confirm&&!offer} title="End interview?" description="This terminates the session permanently. No points will be awarded." confirmLabel="End interview" destructive pending={busy} onCancel={()=>setConfirm(false)} onConfirm={()=>void operation('terminate')}/>
+ </div></main>;
+}
+export function Room(){const {id=''}=useParams();return /^[a-f0-9]{24}$/i.test(id)?<Workspace key={id} id={id}/>:<ErrorState title="Invalid interview" description="Return to interview setup."/>;}

@@ -5,6 +5,8 @@ import { RequireAuth } from '../features/auth/RequireAuth';
 import { AppShell } from '../components/layout/AppShell';
 import { Skeleton } from '../components/ui/States';
 import { RequireAdmin } from '../features/admin/access';
+const Configure = lazy(() => import('../features/interview/Configure').then(m => ({default:m.Configure})));
+const Room = lazy(() => import('../features/interview/Room').then(m => ({default:m.Room})));
 const Settings = lazy(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
 const Admin = lazy(() => import('../features/admin/Admin').then(m => ({ default: m.Admin })));
 const Dashboard = lazy(() => import('../features/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
@@ -22,10 +24,11 @@ export function App() {
     <Route element={<RequireAuth />}><Route element={<AppShell />}>
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/interviews" element={<Configure />} />
       <Route path="/practice" element={<Practice />} />
       <Route path="/practice/:id" element={<Question />} />
       <Route element={<RequireAdmin />}><Route path="/admin" element={<Admin />} /></Route>
-    </Route></Route>
+    </Route><Route path="/interview/:id" element={<Room />} /></Route>
     <Route path="*" element={<NotFound />} />
   </Routes></Suspense>;
 }
