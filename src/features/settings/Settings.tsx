@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Sparkles, ShieldCheck, Eye, EyeOff, ExternalLink, CheckCircle2 } from 'lucide-react';
-import { authClient } from '../auth/client';
+import { useAuthSession } from '../auth/client';
 import { api } from '../../lib/api';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Fields';
@@ -33,9 +33,9 @@ async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string) {
 }
 
 export function Settings() {
-  const { data } = authClient.useSession();
+  const { data } = useAuthSession();
   const cache = useQueryClient();
-  const queryKey = ['ai-credentials', data?.user.id];
+  const queryKey = ['ai-credentials', data?.user?.id];
   const status = useQuery({queryKey, enabled:!!data, queryFn:({signal})=>api<{data:Status}>('/ai/credentials',signal),retry:false});
   const [key,setKey]=useState('');
   const [show,setShow]=useState(false);

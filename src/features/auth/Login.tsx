@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Terminal, Mic, Code2, ArrowUpRight, ChartNoAxesCombined } from 'lucide-react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { authClient } from './client';
+import { authClient, useAuthSession } from './client';
 import { Button } from '../../components/ui/Button';
 import { ThemeSelect } from '../../components/ui/ThemeSelect';
 
 export function Login() {
-  const session = authClient.useSession();
+  const session = useAuthSession();
   const [params] = useSearchParams();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -65,6 +65,7 @@ export function Login() {
             <Button variant="primary" className="mt-8 w-full" pending={pending} disabled={session.isPending} onClick={() => void signIn()}>
               Continue with Google <ArrowUpRight size={16} aria-hidden="true" />
             </Button>
+            {session.invalid && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">Unexpected authentication response. Check the API URL configuration.</p>}
             {(error || params.has('error')) && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">{error || 'Sign-in was not completed. Please try again.'}</p>}
           </div>
         </section>

@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
 import { write } from './api';
 import { refineDraft } from './refine';
 import type { Topic, Content, Question } from './api';
-import { authClient } from '../auth/client';
+import { useAuthSession } from '../auth/client';
 
 const blankTopic:Topic = {slug:'',name:'',description:'',order:0,active:true};
 const blankQuestion:Content = {topicSlug:'',title:'',prompt:'',answer:'',difficulty:'easy',kind:'theory'};
@@ -123,8 +123,8 @@ function QuestionEditor({topics,userId}:{topics:Topic[];userId:string}) {
 }
 
 export function Admin(){
-  const {data}=authClient.useSession();
-  const userId=data?.user.id??'';
+  const {data}=useAuthSession();
+  const userId=data?.user?.id??'';
   const [params]=useSearchParams();
   const section=params.get('section')==='questions'?'questions':'topics';
   const topics=useQuery({queryKey:['admin-topics',userId],enabled:!!userId,queryFn:({signal})=>api<{data:Topic[]}>('/admin/topics',signal)});

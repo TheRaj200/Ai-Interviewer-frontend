@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from 'react-router-dom';
-import { authClient } from '../auth/client';
+import { useAuthSession } from '../auth/client';
 import { api } from '../../lib/api';
 import { ErrorState, Skeleton } from '../../components/ui/States';
 
 export function useProfile() {
-  const { data } = authClient.useSession();
-  return useQuery({ queryKey: ['profile', data?.user.id], enabled: !!data, queryFn: ({signal}) => api<{data:{id:string;role:'user'|'admin'}}>('/me', signal), retry: false });
+  const { data } = useAuthSession();
+  return useQuery({ queryKey: ['profile', data?.user?.id], enabled: !!data, queryFn: ({signal}) => api<{data:{id:string;role:'user'|'admin'}}>('/me', signal), retry: false });
 }
 export function RequireAdmin() {
   const profile = useProfile();

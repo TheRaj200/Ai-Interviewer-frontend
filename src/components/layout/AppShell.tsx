@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BookOpen, LayoutDashboard, LogOut, Terminal, ShieldCheck, Settings } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { authClient } from '../../features/auth/client';
+import { authClient, useAuthSession } from '../../features/auth/client';
 import { Button } from '../ui/Button';
 import { ThemeSelect } from '../ui/ThemeSelect';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -13,7 +13,7 @@ import { useProfile } from '../../features/admin/access';
 const links = [{ to: '/dashboard', label: 'Overview', icon: LayoutDashboard }, { to: '/practice', label: 'Practice', icon: BookOpen }, {to:'/settings',label:'Settings',icon:Settings}];
 
 export function AppShell() {
-  const { data } = authClient.useSession();
+  const { data } = useAuthSession();
   const profile = useProfile();
   const navigation = profile.data?.data.role === 'admin' ? [...links, {to:'/admin',label:'Admin',icon:ShieldCheck}] : links;
   const navigate = useNavigate();
@@ -40,7 +40,7 @@ export function AppShell() {
         <nav aria-label="Main navigation" className="flex flex-wrap gap-2 lg:flex-col">
           {navigation.map(({to,label,icon: Icon}) => <NavLink key={to} to={to} className={({isActive}) => 'nav-item flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ' + (isActive ? 'nav-active' : 'text-muted')}><Icon size={18} aria-hidden="true" />{label}</NavLink>)}
         </nav>
-        <div className="mt-auto hidden min-w-0 border-t border-line pt-4 lg:block"><p className="truncate text-sm font-medium">{data?.user.name}</p><p className="truncate text-xs text-muted">{data?.user.email}</p></div>
+        <div className="mt-auto hidden min-w-0 border-t border-line pt-4 lg:block"><p className="truncate text-sm font-medium">{data?.user?.name}</p><p className="truncate text-xs text-muted">{data?.user?.email}</p></div>
       </aside>
       <div className="min-w-0">
         <header className="brand-glass mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 sm:px-6">
