@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+  --font-mono: "Geist Mono Variable", monospace;
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+}
+:root {
+  color-scheme: light;
+  --canvas: #f8fafc;
+  --ink: #172033;
+  --muted: #475569;
+  --line: #dce2eb;
+  --surface: #ffffff;
+  --accent: #4338ca;
+  --skeleton: #e2e8f0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #10121a;
+    --ink: #f1f5f9;
+    --muted: #a9b4c7;
+    --line: #303747;
+    --surface: #191d29;
+    --accent: #a5b4fc;
+    --skeleton: #303747;
+  }
+}
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.glass { background: var(--surface); }
+@supports (backdrop-filter: blur(12px)) {
+  .glass { background: color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter: blur(12px); }
+}
+.action { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; color: var(--accent); transition: opacity 150ms; }
+.action:hover { opacity: .8; }
+.action:disabled { opacity: .5; }
+.skeleton { background: var(--skeleton); animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .action { transition: none; } }
