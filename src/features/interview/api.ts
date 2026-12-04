@@ -1,5 +1,6 @@
 export type Selection={topicSlug:string;difficulty:'easy'|'medium'|'hard';kind:'theory'|'coding'|'debugging';language:'english'|'hindi'|'hinglish'};
-export type Interview={id:string;selection:Selection;status:'generating'|'active'|'extension_offer'|'submitted'|'terminated';revision:number;deadline:string;serverNow:string;extensionUsed:boolean;reason:string|null;draft?:string;question:{title:string;prompt:string}|null;ranked:boolean};
+export type SampleCase={input:string;expected:string};
+export type Interview={id:string;selection:Selection;status:'generating'|'active'|'extension_offer'|'submitted'|'terminated';revision:number;deadline:string;serverNow:string;extensionUsed:boolean;reason:string|null;draft?:string;question:{title:string;prompt:string;samples?:SampleCase[]}|null;ranked:boolean};
 const messages:Record<string,string>={AI_KEY_REQUIRED:'Connect your Gemini API key in Settings first.',ACTIVE_INTERVIEW:'An interview is already active.',AI_BUSY:'Question generation is busy. Try again shortly.',AI_RATE_LIMITED:'Gemini quota or rate limit reached.',INVALID_AI_KEY:'Gemini rejected your API key.',INTERVIEW_CONFLICT:'Interview state changed. Synchronize and retry.'};
 export async function interviewRequest<T>(path:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
  const timeout=AbortSignal.timeout(method==='POST'&&path==='/interviews'?55000:12000);
