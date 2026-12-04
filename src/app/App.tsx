@@ -4,6 +4,8 @@ import { Login } from '../features/auth/Login';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { AppShell } from '../components/layout/AppShell';
 import { Skeleton } from '../components/ui/States';
+import { RequireAdmin } from '../features/admin/access';
+const Admin = lazy(() => import('../features/admin/Admin').then(m => ({ default: m.Admin })));
 const Dashboard = lazy(() => import('../features/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
 const Practice = lazy(() => import('../features/practice/Practice').then(m => ({ default: m.Practice })));
 const Question = lazy(() => import('../features/practice/Question').then(m => ({ default: m.Question })));
@@ -20,6 +22,7 @@ export function App() {
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/practice" element={<Practice />} />
       <Route path="/practice/:id" element={<Question />} />
+      <Route element={<RequireAdmin />}><Route path="/admin" element={<Admin />} /></Route>
     </Route></Route>
     <Route path="*" element={<NotFound />} />
   </Routes></Suspense>;
