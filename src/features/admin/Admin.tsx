@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Layers, FileText, Plus } from 'lucide-react';
+import { Layers, FileText, Plus, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../../lib/api';
 import { Button } from '../../components/ui/Button';
@@ -10,6 +10,7 @@ import { Input, Textarea, Select } from '../../components/ui/Fields';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
 import { write } from './api';
+import { refineDraft } from './refine';
 import type { Topic, Content, Question } from './api';
 import { authClient } from '../auth/client';
 
@@ -75,36 +76,46 @@ function QuestionEditor({topics,userId}:{topics:Topic[];userId:string}) {
   const [busy,setBusy]=useState(false);
   const [preview,setPreview]=useState(false);
   const [action,setAction]=useState<'publish'|'archive'|null>(null);
+  const [refining,setRefining]=useState(false);
+  const [suggestion,setSuggestion]=useState<Content|null>(null);
   useUnsaved(dirty);
-  function select(q:Question|null){setEditing(q);setForm(q?.draft??blankQuestion);setDirty(false);setPreview(false);}
-  function change(patch:Partial<Content>){setForm(f=>({...f,...patch}));setDirty(true);}
+  function select(q:Question|null){setEditing(q);setForm(q?.draft??blankQuestion);setDirty(false);setPreview(false);setSuggestion(null);}
+  function change(patch:Partial<Content>){setForm(f=>({...f,...patch}));setDirty(true);setSuggestion(null);}
+  async function refine(){
+    if(refining||busy)return;
+    if(!form.topicSlug||!form.title.trim()||!form.prompt.trim()||!form.answer.trim()){toast.error('Complete the topic, title, question and answer first.');return;}
+    setRefining(true);setSuggestion(null);
+    try{setSuggestion(await refineDraft(form));}catch(e){toast.error(e instanceof Error?e.message:'Refinement failed');}finally{setRefining(false);}
+  }
   async function refresh(){await cache.invalidateQueries({queryKey:['admin-questions',userId]});await cache.invalidateQueries({queryKey:['practice']});await cache.invalidateQueries({queryKey:['question']});}
   async function save(e:FormEvent){
-    e.preventDefault();if(busy)return;setBusy(true);
+    e.preventDefault();if(busy||refining)return;setBusy(true);
     try{await write(editing?'/admin/questions/'+editing._id+'/draft':'/admin/questions',editing?'PUT':'POST',editing?{expectedRevision:editing.revision,content:form}:form);await refresh();select(null);toast.success('Draft saved');}
     catch(e){toast.error(e instanceof Error?e.message:'Save failed');}finally{setBusy(false);}
   }
   async function apply(){
-    if(!editing||!action||busy)return;setBusy(true);
+    if(!editing||!action||busy||refining)return;setBusy(true);
     try{await write('/admin/questions/'+editing._id+'/'+action,action==='publish'?'POST':'PATCH',action==='publish'?{expectedRevision:editing.revision}:{expectedRevision:editing.revision,archived:!editing.archived});await refresh();select(null);toast.success('Question updated');}
     catch(e){toast.error(e instanceof Error?e.message:'Update failed');}finally{setBusy(false);setAction(null);}
   }
   return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-    <section className="brand-glass min-w-0 rounded-2xl p-5"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Questions</h2><Button disabled={busy||dirty} onClick={()=>select(null)}><Plus size={16}/> New draft</Button></div>
-      {list.isPending?<Skeleton className="mt-4 h-48"/>:list.isError?<ErrorState title="Unable to load questions" description="Try again." onRetry={()=>void list.refetch()}/>:!list.data?.data.length?<EmptyState title="No questions yet" description="Create the first draft."/>:<ul className="mt-4 divide-y divide-line">{list.data.data.map(q=><li key={q._id}><button disabled={busy||dirty} className="nav-item w-full rounded-lg p-3 text-left disabled:opacity-60" onClick={()=>select(q)}><p className="break-words font-medium">{q.draft.title}</p><p className="mt-1 text-xs text-muted">{q.archived?'Archived':q.published?'Published v'+q.published.version:'Draft'}</p></button></li>)}</ul>}
-      <div className="mt-4 flex gap-2">{cursor&&<Button disabled={dirty||busy} onClick={()=>{select(null);setCursor('');}}>First page</Button>}{list.data?.nextCursor&&<Button disabled={dirty||busy} onClick={()=>{select(null);setCursor(list.data?.nextCursor??'');}}>Next</Button>}</div>
+    <section className="brand-glass min-w-0 rounded-2xl p-5"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Questions</h2><Button disabled={busy||dirty||refining} onClick={()=>select(null)}><Plus size={16}/> New draft</Button></div>
+      {list.isPending?<Skeleton className="mt-4 h-48"/>:list.isError?<ErrorState title="Unable to load questions" description="Try again." onRetry={()=>void list.refetch()}/>:!list.data?.data.length?<EmptyState title="No questions yet" description="Create the first draft."/>:<ul className="mt-4 divide-y divide-line">{list.data.data.map(q=><li key={q._id}><button disabled={busy||dirty||refining} className="nav-item w-full rounded-lg p-3 text-left disabled:opacity-60" onClick={()=>select(q)}><p className="break-words font-medium">{q.draft.title}</p><p className="mt-1 text-xs text-muted">{q.archived?'Archived':q.published?'Published v'+q.published.version:'Draft'}</p></button></li>)}</ul>}
+      <div className="mt-4 flex gap-2">{cursor&&<Button disabled={dirty||busy||refining} onClick={()=>{select(null);setCursor('');}}>First page</Button>}{list.data?.nextCursor&&<Button disabled={dirty||busy||refining} onClick={()=>{select(null);setCursor(list.data?.nextCursor??'');}}>Next</Button>}</div>
     </section>
     <form onSubmit={save} className="brand-glass min-w-0 space-y-4 rounded-2xl p-5">
       <h2 className="font-semibold">{editing?'Edit draft':'Create draft'}</h2>
-      <fieldset disabled={busy||!!editing?.archived} className="space-y-4">
+      <fieldset disabled={busy||refining||!!editing?.archived} className="space-y-4">
         <Select label="Topic" required value={form.topicSlug} onChange={e=>change({topicSlug:e.target.value})}><option value="">Choose topic</option>{topics.filter(t=>t.active||t.slug===form.topicSlug).map(t=><option key={t.slug} value={t.slug} disabled={!t.active}>{t.name}</option>)}</Select>
         <Input label="Title" required maxLength={160} value={form.title} onChange={e=>change({title:e.target.value})}/>
         <div className="grid gap-3 sm:grid-cols-2"><Select label="Difficulty" value={form.difficulty} onChange={e=>change({difficulty:e.target.value as Content['difficulty']})}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></Select><Select label="Type" value={form.kind} onChange={e=>change({kind:e.target.value as Content['kind']})}><option value="theory">Theory</option><option value="coding">Coding</option><option value="debugging">Debugging</option></Select></div>
         <Textarea label="Question" required rows={5} maxLength={12000} value={form.prompt} onChange={e=>change({prompt:e.target.value})}/>
         <Textarea label="Reference answer" required rows={6} maxLength={20000} value={form.answer} onChange={e=>change({answer:e.target.value})}/>
-        <Button type="submit" variant="primary" pending={busy}>Save draft</Button>
+        <div className="flex flex-wrap gap-2"><Button type="submit" variant="primary" pending={busy}>Save draft</Button></div>
       </fieldset>
-      <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>select(editing)}>Discard edits</Button><Button aria-expanded={preview} onClick={()=>setPreview(v=>!v)}>{preview?'Hide preview':'Preview'}</Button>{editing&&!editing.archived&&<Button variant="primary" disabled={dirty||busy} onClick={()=>setAction('publish')}>Publish saved draft</Button>}{editing&&<Button variant={editing.archived?'default':'danger'} disabled={dirty||busy} onClick={()=>setAction('archive')}>{editing.archived?'Restore':'Archive'}</Button>}</div>
+      {!editing?.archived&&<Button pending={refining} disabled={busy||refining} onClick={()=>void refine()}><Sparkles size={17} aria-hidden="true"/> AI Refine</Button>}
+      {suggestion&&<section className="auth-preview space-y-4 rounded-xl p-4"><h3 className="flex items-center gap-2 font-semibold"><Sparkles size={18} aria-hidden="true"/> Suggested refinement</h3><p className="auth-preview-muted text-sm">Review the AI output before applying it. Nothing is saved automatically.</p><div className="space-y-3 break-words whitespace-pre-wrap"><h4 className="font-medium">{suggestion.title}</h4><p>{suggestion.prompt}</p><div className="border-t border-white/20 pt-3"><p className="auth-preview-muted mb-2 text-xs">Reference answer</p>{suggestion.answer}</div></div><div className="flex flex-wrap gap-2"><Button variant="primary" onClick={()=>{setForm(suggestion);setDirty(true);setSuggestion(null);}}>Apply to draft</Button><Button className="text-white" onClick={()=>setSuggestion(null)}>Discard suggestion</Button></div></section>}
+      <div className="flex flex-wrap gap-2"><Button disabled={busy||refining} onClick={()=>select(editing)}>Discard edits</Button><Button aria-expanded={preview} onClick={()=>setPreview(v=>!v)}>{preview?'Hide preview':'Preview'}</Button>{editing&&!editing.archived&&<Button variant="primary" disabled={dirty||busy||refining} onClick={()=>setAction('publish')}>Publish saved draft</Button>}{editing&&<Button variant={editing.archived?'default':'danger'} disabled={dirty||busy||refining} onClick={()=>setAction('archive')}>{editing.archived?'Restore':'Archive'}</Button>}</div>
       {preview&&<article className="rounded-xl border border-line p-4"><h3 className="break-words font-semibold">{form.title}</h3><p className="mt-3 whitespace-pre-wrap break-words">{form.prompt}</p><div className="mt-4 border-t border-line pt-3 whitespace-pre-wrap break-words">{form.answer}</div></article>}
       <ConfirmDialog open={!!action} title={action==='publish'?'Publish question?':editing?.archived?'Restore question?':'Archive question?'} description={action==='publish'?'The saved draft will become the visible practice question.':'This changes question availability.'} confirmLabel={action==='publish'?'Publish':editing?.archived?'Restore':'Archive'} destructive={action==='archive'&&!editing?.archived} pending={busy} onCancel={()=>setAction(null)} onConfirm={()=>void apply()}/>
     </form>
