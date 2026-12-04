@@ -11,6 +11,7 @@ const Configure = lazy(() => import('../features/interview/Configure').then(m =>
 const Room = lazy(() => import('../features/interview/Room').then(m => ({default:m.Room})));
 const Settings = lazy(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout').then(m=>({default:m.AdminLayout})));
+const Monitoring = lazy(() => import('../features/admin/Monitoring').then(m=>({default:m.Monitoring})));
 const AdminOverview = lazy(() => import('../features/admin/Overview').then(m=>({default:m.AdminOverview})));
 const Admin = lazy(() => import('../features/admin/Admin').then(m => ({ default: m.Admin })));
 const Dashboard = lazy(() => import('../features/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
@@ -46,6 +47,9 @@ export function App() {
       <Route path="topics" element={<Admin section="topics"/>}/>
       <Route path="questions" element={<Admin section="questions"/>}/>
       <Route path="settings" element={<Settings admin/>}/>
+      <Route path="users" element={<Monitoring key="users" kind="users"/>}/>
+      <Route path="interviews" element={<Monitoring key="interviews" kind="interviews"/>}/>
+      <Route path="logs" element={<Monitoring key="logs" kind="error-logs"/>}/>
     </Route></Route>
     <Route path="/interview/:id" element={<Room />} /></Route>
     <Route path="*" element={<NotFound />} />
