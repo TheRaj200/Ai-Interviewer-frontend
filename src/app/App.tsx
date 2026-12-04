@@ -5,6 +5,7 @@ import { RequireAuth } from '../features/auth/RequireAuth';
 import { AppShell } from '../components/layout/AppShell';
 import { Skeleton } from '../components/ui/States';
 import { RequireAdmin } from '../features/admin/access';
+const Leaderboard = lazy(() => import('../features/leaderboard/Leaderboard').then(m => ({default:m.Leaderboard})));
 const History = lazy(() => import('../features/dashboard/History').then(m => ({default:m.History})));
 const Configure = lazy(() => import('../features/interview/Configure').then(m => ({default:m.Configure})));
 const Room = lazy(() => import('../features/interview/Room').then(m => ({default:m.Room})));
@@ -25,6 +26,7 @@ export function App() {
     <Route element={<RequireAuth />}><Route element={<AppShell />}>
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/history" element={<History />} />
+      <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="/interviews" element={<Configure />} />
       <Route path="/practice" element={<Practice />} />
