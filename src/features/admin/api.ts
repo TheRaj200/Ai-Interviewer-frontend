@@ -6,5 +6,6 @@ export async function write(path:string, method:'POST'|'PATCH'|'PUT', body:unkno
   if (!response.ok) throw new ApiError(response.status, response.status===409 ? 'This record changed or already exists. Refresh and try again.' : response.status===403 ? 'Access denied.' : response.status===400 || response.status===422 ? 'Check the entered values.' : 'Request failed. Refresh before retrying.');
 }
 export type Topic = {slug:string;name:string;description:string;order:number;active:boolean};
-export type Content = {topicSlug:string;title:string;prompt:string;answer:string;difficulty:'easy'|'medium'|'hard';kind:'theory'|'coding'|'debugging'};
+export type TestCase={input:string;expected:string};
+export type Content = {topicSlug:string;title:string;prompt:string;answer:string;difficulty:'easy'|'medium'|'hard';kind:'theory'|'coding'|'debugging';samples?:TestCase[];hiddenTests?:TestCase[]};
 export type Question = {_id:string;revision:number;draft:Content;published:(Content & {version:number})|null;archived:boolean};

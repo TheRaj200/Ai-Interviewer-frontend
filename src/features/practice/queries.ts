@@ -4,7 +4,7 @@ import { useAuthSession } from '../auth/client';
 
 export type Topic = { slug: string; name: string; description: string; order: number };
 export type Question = { id: string; title: string; topicSlug: string; difficulty: 'easy' | 'medium' | 'hard'; kind: 'theory' | 'coding' | 'debugging'; version: number };
-export type QuestionDetail = Question & { prompt: string; answer: string };
+export type QuestionDetail = Question & { prompt: string; answer: string; samples?: {input:string;expected:string}[] };
 export type QuestionPage = { data: Question[]; nextCursor: string | null };
 
 export function useTopics() {
