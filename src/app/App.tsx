@@ -31,16 +31,16 @@ function Dashboard() {
     }
   }
   return (
-    <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
-        <div className="flex items-center gap-2 font-medium"><Terminal size={21} aria-hidden="true" /> AI Interviewer</div>
+    <main className="brand-canvas min-h-dvh px-5 py-8 sm:px-8"><div className="mx-auto max-w-6xl">
+      <header className="brand-glass flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4">
+        <div className="flex items-center gap-2 font-medium"><span className="brand-mark flex size-10 items-center justify-center rounded-xl"><Terminal size={21} aria-hidden="true" /></span> AI Interviewer</div>
         <div className="flex flex-wrap items-center gap-3"><ThemeSelect /><Button pending={pending} onClick={() => setConfirm(true)}>Sign out</Button></div>
       </header>
       <h1 className="mt-10 text-2xl font-semibold tracking-tight">Your preparation</h1>
       <p className="mt-2 break-words text-sm text-muted">{data?.user.name}</p>
-      <div className="mt-8"><EmptyState title="Your workspace" description="Practice and interview features are not available yet." /></div>
+      <div className="brand-glass mt-8 overflow-hidden rounded-2xl"><div className="brand-accent-bar" /><EmptyState title="Your workspace" description="Practice and interview features are not available yet." /></div>
       <ConfirmDialog open={confirm} title="Sign out?" description="You can sign in again at any time." confirmLabel="Sign out" pending={pending} onCancel={() => setConfirm(false)} onConfirm={() => void signOut()} />
-    </main>
+    </div></main>
   );
 }
 

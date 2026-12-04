@@ -57,3 +57,48 @@ dialog::backdrop { background: rgb(15 23 42 / .55); }
 dialog[open] { animation: dialog-enter 160ms ease-out; }
 @keyframes dialog-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+
+/* Brand surfaces: glass is reserved for foreground layers over the ambient canvas. */
+:root {
+  --canvas: #f2f1ff;
+  --ink: #211b3c;
+  --muted: #5e5776;
+  --line: #d6d2ee;
+  --surface: #fff;
+  --accent: #6244d5;
+  --ambient-a: #c4b5fd;
+  --ambient-b: #bae6fd;
+  --ambient-c: #f5d0fe;
+  --glass-border: rgba(255,255,255,.85);
+  --glass-shadow: 0 20px 65px rgba(65,46,130,.13), inset 0 1px 0 rgba(255,255,255,.8);
+}
+:root[data-theme="dark"] {
+  --canvas: #0d1022;
+  --ink: #f4f1ff;
+  --muted: #b7b4d1;
+  --line: #37364f;
+  --surface: #181a30;
+  --accent: #b8a6ff;
+  --ambient-a: #38236d;
+  --ambient-b: #123c58;
+  --ambient-c: #4a2359;
+  --glass-border: rgba(199,190,255,.20);
+  --glass-shadow: 0 24px 70px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.brand-canvas {
+  background: radial-gradient(ellipse at 9% 10%,var(--ambient-a),transparent 48%),
+    radial-gradient(ellipse at 95% 12%,var(--ambient-b),transparent 42%),
+    radial-gradient(ellipse at 85% 95%,var(--ambient-c),transparent 46%), var(--canvas);
+}
+.brand-glass { background: var(--surface); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+@supports (backdrop-filter: blur(18px)) {
+  .brand-glass { background: color-mix(in srgb,var(--surface) 58%,transparent); backdrop-filter: blur(18px) saturate(140%); }
+}
+.brand-mark { background: linear-gradient(145deg,#7559ed,#4f46e5 65%,#2878c5); color: #fff; box-shadow: 0 6px 18px #6366f133; }
+.primary-action { background: linear-gradient(115deg,#6445d8,#4f46e5 65%,#2563a8); color: white; border-color: transparent; box-shadow: 0 4px 14px #4f46e52b; }
+.primary-action:hover:not(:disabled) { background: linear-gradient(115deg,#5738c5,#4338ca 65%,#1d4ed8); }
+.auth-preview { background: linear-gradient(145deg,#29205b,#202a52 60%,#12364b); color:#f5f3ff; border:1px solid #ffffff24; }
+.auth-preview-panel { background:#ffffff0e; border:1px solid #ffffff26; }
+.auth-preview-muted { color:#c5c2e0; }
+.accent-indigo { color:var(--accent); }
+.brand-accent-bar { height:3px; background:linear-gradient(90deg,#6366f1,#a78bfa,#38bdf8); }
