@@ -20,8 +20,8 @@ const messages: Record<string,string> = {
   AI_KEY_REQUIRED: 'Connect a Gemini API key first.',
   CREDENTIAL_CONFLICT: 'Your credential changed in another request. Refresh and try again.',
 };
-async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string) {
-  const url = new URL('/api/v1/ai/credentials'+(method==='POST'?'/validate':''), import.meta.env.VITE_API_URL || window.location.origin);
+async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string, admin = false) {
+  const url = new URL((admin?'/api/v1/admin/ai/credentials':'/api/v1/ai/credentials')+(method==='POST'?'/validate':''), import.meta.env.VITE_API_URL || window.location.origin);
   const response = await fetch(url, {
     method, credentials:'include', signal:AbortSignal.timeout(20000),
     ...(method==='PUT'?{headers:{'Content-Type':'application/json'},body:JSON.stringify({apiKey:key})}:{}),
@@ -37,11 +37,11 @@ async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string) {
   }
 }
 
-export function Settings() {
+export function Settings({admin=false}:{admin?:boolean} = {}) {
   const { data } = useAuthSession();
   const cache = useQueryClient();
-  const queryKey = ['ai-credentials', data?.user?.id];
-  const status = useQuery({queryKey, enabled:!!data, queryFn:({signal})=>api<{data:Status}>('/ai/credentials',signal),retry:false});
+  const queryKey = [admin?'admin-ai-credentials':'ai-credentials', data?.user?.id];
+  const status = useQuery({queryKey, enabled:!!data, queryFn:({signal})=>api<{data:Status}>(admin?'/admin/ai/credentials':'/ai/credentials',signal),retry:false});
   const [key,setKey]=useState('');
   const [show,setShow]=useState(false);
   const [editing,setEditing]=useState(false);
@@ -55,10 +55,10 @@ export function Settings() {
     setAction(next);setError('');setNotice('');
     try {
       if(next==='save') {
-        await credentialRequest('PUT',key.trim());
+        await credentialRequest('PUT',key.trim(),admin);
         reset();
-      } else if(next==='test') await credentialRequest('POST');
-      else {await credentialRequest('DELETE');reset();}
+      } else if(next==='test') await credentialRequest('POST',undefined,admin);
+      else {await credentialRequest('DELETE',undefined,admin);reset();}
       await cache.invalidateQueries({queryKey});
       setNotice(next==='save'?'API key connected.':next==='test'?'Gemini model access verified.':'API key removed.');
     } catch(e) {
@@ -69,13 +69,13 @@ export function Settings() {
   function save(e:FormEvent){e.preventDefault();if(/^[A-Za-z0-9_.-]{20,256}$/.test(key.trim()))void execute('save');else setError('Enter a valid API key format.');}
   const connected=status.data?.data.connected===true;
   return <div className="space-y-6">
-    <header><h1 className="text-3xl font-semibold tracking-tight">Settings</h1><p className="mt-2 text-sm text-muted">Manage your AI connection.</p></header>
+    <header><h1 className="text-3xl font-semibold tracking-tight">{admin?'Admin AI settings':'Settings'}</h1><p className="mt-2 text-sm text-muted">Manage your AI connection.</p></header>
     <section className="brand-glass overflow-hidden rounded-2xl">
       <div className="brand-accent-bar"/>
       <div className="space-y-6 p-5 sm:p-8">
         <div className="flex flex-wrap items-center gap-4">
           <span className="topic-icon tone-violet"><Sparkles size={23} aria-hidden="true"/></span>
-          <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold">Gemini API</h2><p className="mt-1 text-sm text-muted">Bring your own API key</p></div>
+          <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold">{admin?'Admin Gemini API':'Gemini API'}</h2><p className="mt-1 text-sm text-muted">{admin?'Separate key for admin question refinement':'Bring your own API key'}</p></div>
           {!status.isPending&&!status.isError&&<span className={connected?'difficulty difficulty-easy':'text-sm text-muted'}>{connected?'Connected':'Not connected'}</span>}
         </div>
         {status.isPending?<div role="status" aria-label="Loading connection"><Skeleton className="h-28"/></div>:status.isError?<ErrorState title="Could not load connection" description="Try again before changing your key." onRetry={()=>void status.refetch()}/>:<>
@@ -87,6 +87,7 @@ export function Settings() {
             <div className="flex flex-wrap items-center gap-2"><Button variant="primary" type="submit" pending={action==='save'} disabled={!!action||!key.trim()}>{connected?'Validate and replace':'Validate and connect'}</Button>{connected&&<Button disabled={!!action} onClick={reset}>Cancel</Button>}</div>
           </form>}
           <div className="flex items-start gap-2 rounded-xl border border-line p-4 text-sm text-muted"><ShieldCheck size={20} className="shrink-0 accent-indigo" aria-hidden="true"/><p>Your key is encrypted on the server and is never displayed again. Gemini usage is billed or limited by your own Google account. Changing or removing a key requires a recent sign-in.</p></div>
+          {admin&&<p className="text-xs text-muted">This encrypted key takes priority over the optional server ENV admin key. Removing it restores ENV fallback if configured.</p>}
           <a className="inline-flex items-center gap-2 text-sm font-medium accent-indigo underline underline-offset-4" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a Gemini API key <ExternalLink size={15} aria-hidden="true"/></a>
         </>}
         {error&&<p role="alert" className="rounded-lg border border-red-500/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
