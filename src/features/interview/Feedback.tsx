@@ -1,3 +1,4 @@
+import {useQueryClient} from '@tanstack/react-query';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Sparkles,CheckCircle2,TrendingUp,Clock} from 'lucide-react';
@@ -6,8 +7,9 @@ import {interviewRequest} from './api';
 import type {Evaluation} from './api';
 
 export function Feedback({id,initial}:{id:string;initial:Evaluation|null}){
+ const cache=useQueryClient();
  const [evaluation,setEvaluation]=useState(initial);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
- async function evaluate(){if(busy)return;setBusy(true);setError('');try{setEvaluation(await interviewRequest<Evaluation>('/interviews/'+id+'/evaluate','POST'));}catch(e){setError(e instanceof Error?e.message:'Could not generate feedback.');}finally{setBusy(false);}}
+ async function evaluate(){if(busy)return;setBusy(true);setError('');try{setEvaluation(await interviewRequest<Evaluation>('/interviews/'+id+'/evaluate','POST'));void cache.invalidateQueries({queryKey:['analytics']});void cache.invalidateQueries({queryKey:['history']});}catch(e){setError(e instanceof Error?e.message:'Could not generate feedback.');}finally{setBusy(false);}}
  return <main className="brand-canvas min-h-dvh p-4 sm:p-8"><div className="mx-auto max-w-5xl space-y-5">
  <header className="auth-preview rounded-2xl p-6 sm:p-8"><div className="flex items-center gap-2 text-violet-200"><CheckCircle2 size={20}/> Interview submitted</div><h1 className="mt-4 text-3xl font-semibold">Your interview feedback</h1><p className="auth-preview-muted mt-2 text-sm">Unranked practice · Evidence-limited evaluation</p></header>
  {!evaluation?<section className="brand-glass space-y-4 rounded-2xl p-6"><h2 className="text-xl font-semibold">Review your performance</h2><p className="text-sm text-muted">Generate a static code review using your Gemini key. Voice responses and hidden test execution are not available as scoring evidence yet.</p><Button variant="primary" pending={busy} onClick={()=>void evaluate()}><Sparkles size={17}/> {busy?'Generating feedback…':'Generate feedback'}</Button>{error&&<p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}</section>:<>

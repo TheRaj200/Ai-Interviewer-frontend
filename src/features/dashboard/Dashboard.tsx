@@ -1,19 +1,17 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, BookOpen } from 'lucide-react';
-import { useTopics } from '../practice/queries';
+import { ArrowUpRight, BookOpen, Video, Flame, ChartNoAxesCombined } from 'lucide-react';
 import { Skeleton, ErrorState } from '../../components/ui/States';
-
+import { useAnalytics } from './analytics';
 export function Dashboard() {
-  const topics = useTopics();
-  return <div className="space-y-6">
-    <header><h1 className="text-3xl font-semibold tracking-tight">Your preparation</h1><p className="mt-2 text-sm text-muted">Build your technical skills, one topic at a time.</p></header>
-    <section className="auth-preview rounded-2xl p-6 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-5">
-      <div><BookOpen size={26} aria-hidden="true" className="text-violet-200" /><h2 className="mt-4 text-2xl font-semibold">Start practicing</h2><p className="auth-preview-muted mt-2 text-sm">Explore published technical questions by topic and difficulty.</p></div>
-      <Link to="/practice" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-indigo-900">Open practice <ArrowUpRight size={17} aria-hidden="true" /></Link>
-    </div></section>
-    <section className="brand-glass rounded-2xl p-5 sm:p-6"><h2 className="font-semibold">Available topics</h2>
-      {topics.isPending ? <Skeleton className="mt-4 h-9 w-20" /> : topics.isError ? <ErrorState title="Couldn't load topics" description="Try again." onRetry={() => void topics.refetch()} /> : <p className="mt-4 text-3xl font-semibold tabular-nums">{topics.data?.data.length ?? 0}</p>}
-      <p className="mt-2 text-sm text-muted">Interview results and performance tracking will be available once interviews are enabled.</p>
-    </section>
-  </div>;
+ const stats=useAnalytics();
+ return <div className="space-y-6">
+ <header><h1 className="text-3xl font-semibold tracking-tight">Your preparation</h1><p className="mt-2 text-sm text-muted">Build your technical skills, one topic at a time.</p></header>
+ <section className="auth-preview rounded-2xl p-6 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-5"><div><Video size={26} className="text-violet-200"/><h2 className="mt-4 text-2xl font-semibold">Ready for your next interview?</h2><p className="auth-preview-muted mt-2 text-sm">Practice with AI-generated questions and review your progress.</p></div><div className="flex flex-wrap gap-2"><Link to="/interviews" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-indigo-900">Start interview <ArrowUpRight size={17}/></Link><Link to="/practice" className="auth-preview-panel inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm"><BookOpen size={17}/> Practice</Link></div></div></section>
+ {stats.isPending?<Skeleton className="h-64"/>:stats.isError?<ErrorState title="Unable to load analytics" description="Try again." onRetry={()=>void stats.refetch()}/>:<><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:'Submitted',value:stats.data.completed},{label:'Assessed',value:stats.data.assessed},{label:'Static review average',value:stats.data.average===null?'—':stats.data.average+'%'},{label:'Daily streak (UTC)',value:stats.data.streak+' days'}].map(m=><section key={m.label} className="brand-glass rounded-2xl p-5"><p className="text-sm text-muted">{m.label}</p><p className="mt-3 text-3xl font-semibold tabular-nums">{m.value}</p></section>)}</div>
+ <p className="text-xs text-muted">Unranked static code review only. Missing assessments are excluded. {stats.data.truncated?'Statistics cover the latest 500 finished sessions.':''}</p>
+ <section className="brand-glass rounded-2xl p-5"><h2 className="flex items-center gap-2 font-semibold"><ChartNoAxesCombined size={20}/> Recent assessment trend</h2>{stats.data.trend.length?<div className="mt-5 space-y-3">{stats.data.trend.map((point,i)=><div key={i}><div className="flex justify-between gap-2 text-xs"><span>{new Date(point.date).toLocaleDateString()} · {point.topicSlug}</span><span>{point.percentage}%</span></div><div className="mt-1 h-2 rounded-full bg-violet-500/15"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{width:point.percentage+'%'}}/></div></div>)}</div>:<p className="mt-4 text-sm text-muted">Generate feedback for a coding interview to see your progress.</p>}</section>
+ <section className="brand-glass rounded-2xl p-5"><h2 className="font-semibold">Topic performance</h2>{stats.data.topics.length?<div className="mt-3 divide-y divide-line">{stats.data.topics.map(t=><div key={t.topicSlug} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span className="font-medium capitalize">{t.topicSlug}</span><span className="text-muted">{t.completed} submitted · {t.assessed} assessed · {t.average===null?'Not assessed':t.average+'%'}</span></div>)}</div>:<p className="mt-4 text-sm text-muted">No submitted interviews yet.</p>}</section>
+ <section className="brand-glass rounded-2xl p-5"><h2 className="flex items-center gap-2 font-semibold"><Flame size={19}/> Recommended next step</h2><p className="mt-3 text-sm text-muted">{stats.data.recommendation?stats.data.recommendation.topicSlug+': '+stats.data.recommendation.reason:'Keep practicing. Topic recommendations need at least two assessed interviews per topic.'}</p><Link className="mt-3 inline-block text-sm underline" to={stats.data.recommendation?'/practice?topic='+encodeURIComponent(stats.data.recommendation.topicSlug):'/interviews'}>Continue preparation</Link></section>
+ <Link to="/history" className="inline-flex rounded-lg border border-line px-4 py-3 text-sm">View interview history</Link></>}
+ </div>;
 }
