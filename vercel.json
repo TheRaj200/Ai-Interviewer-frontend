@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://ai-interviewer-backend-jcyn.onrender.com/api/:path*"
+      "destination": "https://ai-interviewer-backend-1-yi6z.onrender.com/api/:path*"
     },
     {
       "source": "/((?!api/|assets/).*)",
