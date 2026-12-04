@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Layers, FileText, Plus, Sparkles } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../../lib/api';
 import { Button } from '../../components/ui/Button';
@@ -12,7 +11,6 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States';
 import { write } from './api';
 import { refineDraft } from './refine';
 import type { Topic, Content, Question } from './api';
-import { Settings } from '../settings/Settings';
 import { useAuthSession } from '../auth/client';
 
 const blankTopic:Topic = {slug:'',name:'',description:'',order:0,active:true};
@@ -123,14 +121,10 @@ function QuestionEditor({topics,userId}:{topics:Topic[];userId:string}) {
   </div>;
 }
 
-export function Admin(){
-  const {data}=useAuthSession();
-  const userId=data?.user?.id??'';
-  const [params]=useSearchParams();
-  const section=params.get('section')==='ai'?'ai':params.get('section')==='questions'?'questions':'topics';
-  const topics=useQuery({queryKey:['admin-topics',userId],enabled:!!userId,queryFn:({signal})=>api<{data:Topic[]}>('/admin/topics',signal)});
-  return <div className="space-y-5"><header><h1 className="text-3xl font-semibold tracking-tight">Content management</h1><p className="mt-2 text-sm text-muted">Manage the practice catalogue.</p></header>
-    <nav aria-label="Admin sections" className="flex flex-wrap gap-2"><Link className={'nav-item flex items-center gap-2 rounded-lg p-3 '+(section==='topics'?'nav-active':'')} to="/admin"><Layers size={18}/> Topics</Link><Link className={'nav-item flex items-center gap-2 rounded-lg p-3 '+(section==='questions'?'nav-active':'')} to="/admin?section=questions"><FileText size={18}/> Questions</Link><Link className={'nav-item flex items-center gap-2 rounded-lg p-3 '+(section==='ai'?'nav-active':'')} to="/admin?section=ai"><Sparkles size={18}/> AI settings</Link></nav>
-    {section==='ai'?<Settings admin/>:topics.isPending?<Skeleton className="h-64"/>:topics.isError?<ErrorState title="Unable to load catalogue" description="Try again." onRetry={()=>void topics.refetch()}/>:section==='topics'?<TopicEditor topics={topics.data.data} userId={userId}/>:<QuestionEditor topics={topics.data.data} userId={userId}/>}
-  </div>;
+export function Admin({section}:{section:'topics'|'questions'}){
+ const {data}=useAuthSession();const userId=data?.user.id??'';
+ const topics=useQuery({queryKey:['admin-topics',userId],enabled:!!userId,queryFn:({signal})=>api<{data:Topic[]}>('/admin/topics',signal)});
+ return <div className="space-y-5"><header><h1 className="text-3xl font-semibold tracking-tight">{section==='topics'?'Topic management':'Question bank'}</h1><p className="mt-2 text-sm text-muted">{section==='topics'?'Manage the practice catalogue topics.':'Create, refine, review and publish practice questions.'}</p></header>
+ {topics.isPending?<Skeleton className="h-64"/>:topics.isError?<ErrorState title="Unable to load catalogue" description="Try again." onRetry={()=>void topics.refetch()}/>:section==='topics'?<TopicEditor topics={topics.data.data} userId={userId}/>:<QuestionEditor topics={topics.data.data} userId={userId}/>}
+ </div>;
 }

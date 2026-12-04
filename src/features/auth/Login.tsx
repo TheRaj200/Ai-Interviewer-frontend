@@ -17,7 +17,7 @@ export function Login() {
     try {
       const result = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: new URL('/dashboard', window.location.origin).href,
+        callbackURL: new URL('/home', window.location.origin).href,
         errorCallbackURL: new URL('/login?error=oauth', window.location.origin).href,
       });
       if (result.error) setError('Google sign-in could not start. Please try again.');
@@ -27,7 +27,7 @@ export function Login() {
       setPending(false);
     }
   }
-  if (session.data) return <Navigate to="/dashboard" replace />;
+  if (session.data) return <Navigate to="/home" replace />;
   return (
     <main className="brand-canvas min-h-dvh px-5 py-6 sm:px-10 lg:px-14">
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
