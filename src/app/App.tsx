@@ -49,6 +49,7 @@ export function App() {
       <Route path="settings" element={<Settings admin/>}/>
       <Route path="users" element={<Monitoring key="users" kind="users"/>}/>
       <Route path="interviews" element={<Monitoring key="interviews" kind="interviews"/>}/>
+      <Route path="audit" element={<Monitoring key="audit" kind="audit-logs"/>}/>
       <Route path="logs" element={<Monitoring key="logs" kind="error-logs"/>}/>
     </Route></Route>
     <Route path="/interview/:id" element={<Room />} /></Route>
