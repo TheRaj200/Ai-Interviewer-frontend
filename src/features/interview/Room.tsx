@@ -4,6 +4,7 @@ import { Timer,MicOff,Sparkles,LogOut } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ErrorState,Skeleton } from '../../components/ui/States';
+import { Feedback } from './Feedback';
 import { Camera } from './Camera';
 import { interviewRequest } from './api';
 import type { Interview } from './api';
@@ -43,7 +44,7 @@ function Workspace({id}:{id:string}){
  useEffect(()=>{const tick=()=>{if(latest.current)setRemaining(Math.max(0,Math.ceil((Date.parse(latest.current.deadline)-clock.current.server-performance.now()+clock.current.local)/1000)));};tick();const interval=window.setInterval(tick,250);return()=>window.clearInterval(interval);},[]);
  useEffect(()=>{if(!row||!isLive(row))return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[row]);
  if(!row)return <main className="brand-canvas min-h-dvh p-6">{error?<ErrorState title="Could not load interview" description={error} onRetry={()=>void operation('tick')}/>:<Skeleton className="h-64"/>}<Link to="/interviews" className="mt-4 inline-block accent-indigo">Back to setup</Link></main>;
- if(!isLive(row))return <main className="brand-canvas flex min-h-dvh items-center justify-center p-5"><section className="brand-glass w-full max-w-lg space-y-4 rounded-2xl p-8"><h1 className="text-2xl font-semibold">{row.status==='submitted'?'Interview submitted':'Interview ended'}</h1><p className="text-sm text-muted">{row.status==='submitted'?'Your interview was submitted. Evaluation is not available yet.':'This interview cannot be resumed.'}</p><p className="text-xs text-muted">Unranked session · No leaderboard points</p><Link to="/interviews" className="primary-action inline-flex rounded-lg px-4 py-3 text-sm">Back to interviews</Link></section></main>;
+ if(!isLive(row))return row.status==='submitted'?<Feedback id={id} initial={row.evaluation??null}/>:<main className="brand-canvas flex min-h-dvh items-center justify-center p-5"><section className="brand-glass w-full max-w-lg space-y-4 rounded-2xl p-8"><h1 className="text-2xl font-semibold">Interview ended</h1><p className="text-sm text-muted">This interview cannot be resumed. No leaderboard points were awarded.</p><Link to="/interviews" className="primary-action inline-flex rounded-lg px-4 py-3 text-sm">Back to interviews</Link></section></main>;
  const time=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
  const offer=row.status==='extension_offer';
  const followup=row.status==='followup';
