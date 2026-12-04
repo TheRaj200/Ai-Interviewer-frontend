@@ -1,0 +1,69 @@
+import { useEffect,useRef,useState } from 'react';
+import { GoogleGenAI, Modality } from '@google/genai';
+import type { Session } from '@google/genai';
+import { Mic,MicOff,AudioLines } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { interviewRequest } from './api';
+
+type Grant={token:string;model:string;expireTime:string;newSessionExpireTime:string};
+type Resources={context:AudioContext;stream?:MediaStream;session?:Session;node?:AudioWorkletNode;sources:Set<AudioBufferSourceNode>;next:number;closed:boolean;expiry?:number};
+function clearPlayback(r:Resources){for(const source of r.sources){try{source.stop();}catch{}}r.sources.clear();r.next=r.context.currentTime;}
+function dispose(r:Resources){if(r.closed)return;r.closed=true;if(r.expiry!==undefined)window.clearTimeout(r.expiry);clearPlayback(r);r.node?.disconnect();r.stream?.getTracks().forEach(t=>t.stop());try{r.session?.close();}catch{}void r.context.close().catch(()=>{});}
+function encode(buffer:ArrayBuffer){const bytes=new Uint8Array(buffer);let value='';for(const byte of bytes)value+=String.fromCharCode(byte);return btoa(value);}
+function play(r:Resources,data:string,mime:string){
+ if(r.closed)return;
+ const rate=Number(/rate=(\d+)/.exec(mime)?.[1]??24000);
+ if(!Number.isFinite(rate)||rate<8000||rate>48000||data.length>1000000)return;
+ const raw=atob(data);const count=Math.floor(raw.length/2);if(!count)return;
+ const buffer=r.context.createBuffer(1,count,rate);const samples=buffer.getChannelData(0);
+ for(let i=0;i<count;i++){const n=raw.charCodeAt(i*2)|(raw.charCodeAt(i*2+1)<<8);samples[i]=(n>=32768?n-65536:n)/32768;}
+ if(r.next-r.context.currentTime>20)clearPlayback(r);
+ const source=r.context.createBufferSource();source.buffer=buffer;source.connect(r.context.destination);
+ r.next=Math.max(r.next,r.context.currentTime+0.025);r.sources.add(source);source.onended=()=>r.sources.delete(source);source.start(r.next);r.next+=buffer.duration;
+}
+export function Voice({id,enabled}:{id:string;enabled:boolean}){
+ const resource=useRef<Resources|null>(null);const alive=useRef(false);
+ const [state,setState]=useState<'idle'|'connecting'|'listening'|'speaking'|'error'>('idle');const [error,setError]=useState('');
+ function stop(){const r=resource.current;resource.current=null;if(r)dispose(r);if(alive.current)setState('idle');}
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;const r=resource.current;resource.current=null;if(r)dispose(r);};},[]);
+ useEffect(()=>{if(!enabled){const r=resource.current;resource.current=null;if(r)dispose(r);setState('idle');}},[enabled]);
+ async function connect(){
+  if(!enabled||resource.current)return;
+  setState('connecting');setError('');
+  let r:Resources|undefined;
+  try{
+   const context=new AudioContext();r={context,sources:new Set(),next:0,closed:false};resource.current=r;
+   const current=r;const valid=()=>alive.current&&resource.current===current&&!current.closed;
+   const fail=(message:string)=>{if(!valid())return;resource.current=null;dispose(current);setError(message);setState('error');};
+   await context.resume();
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+   if(!valid()){stream.getTracks().forEach(t=>t.stop());return;}current.stream=stream;
+   await context.audioWorklet.addModule('/pcm-capture.js');if(!valid())return;
+   const grant=await interviewRequest<Grant>('/interviews/'+id+'/live-token','POST');if(!valid())return;
+   const ai=new GoogleGenAI({apiKey:grant.token,httpOptions:{apiVersion:'v1alpha'}});
+   const session=await ai.live.connect({model:grant.model,config:{responseModalities:[Modality.AUDIO]},callbacks:{
+     onopen:()=>{},
+     onmessage:(message)=>{if(!valid())return;try{
+       const content=message.serverContent;if(content?.interrupted){clearPlayback(current);setState('listening');}
+       for(const part of content?.modelTurn?.parts??[]){const audio=part.inlineData;if(audio?.data&&audio.mimeType?.startsWith('audio/pcm')){play(current,audio.data,audio.mimeType);setState('speaking');}}
+       if(content?.turnComplete){const delay=Math.max(0,(current.next-context.currentTime)*1000);window.setTimeout(()=>{if(valid()&&current.sources.size===0)setState('listening');},delay+50);}
+     }catch{fail('Audio playback failed. Reconnect to continue.');}},
+     onerror:()=>fail('Voice connection failed. Check Gemini access and reconnect.'),
+     onclose:()=>fail('Voice connection closed. Reconnect to continue.'),
+   }});
+   if(!valid()){session.close();return;}current.session=session;
+   const node=new AudioWorkletNode(context,'pcm-capture');current.node=node;
+   const source=context.createMediaStreamSource(stream);const silent=context.createGain();silent.gain.value=0;source.connect(node);node.connect(silent);silent.connect(context.destination);
+   node.port.onmessage=(event:MessageEvent<ArrayBuffer>)=>{if(!valid())return;try{session.sendRealtimeInput({audio:{data:encode(event.data),mimeType:'audio/pcm;rate=16000'}});}catch{fail('Microphone stream interrupted.');}};
+   session.sendRealtimeInput({text:'Begin the interview by asking the supplied question.'});
+   current.expiry=window.setTimeout(()=>fail('Voice token expired.'),Math.max(0,Date.parse(grant.expireTime)-Date.now()));
+   setState('listening');
+  }catch{if(r&&resource.current===r){resource.current=null;dispose(r);}if(alive.current){setError('Unable to connect voice. Check microphone permission, Gemini Live configuration and quota.');setState('error');}}
+ }
+ return <div className="mt-4 space-y-3">
+ <p role="status" className="auth-preview-muted flex items-center gap-2 text-sm">{state==='speaking'?<AudioLines size={18}/>:<Mic size={18}/>} {state==='speaking'?'AI speaking':state==='listening'?'Listening':state==='connecting'?'Connecting voice…':'Voice disconnected'}</p>
+ <div className="flex flex-wrap gap-2">{resource.current?<Button className="text-white" onClick={stop}><MicOff size={17}/> Disconnect voice</Button>:<Button variant="primary" disabled={!enabled} pending={state==='connecting'} onClick={()=>void connect()}><Mic size={17}/> Connect voice</Button>}</div>
+ {error&&<p role="alert" className="text-sm text-red-200">{error}</p>}
+ <p className="auth-preview-muted text-xs">Microphone audio is sent directly to Gemini. Camera video stays on this device. No audio or transcript is saved by this application.</p>
+ </div>;
+}
