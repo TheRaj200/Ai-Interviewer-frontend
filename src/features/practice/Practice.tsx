@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Search, BookOpen, Braces, Atom, Server, Network, Workflow } from 'lucide-react';
 import { useTopics, useQuestions } from './queries';
 import { Button } from '../../components/ui/Button';
-import { Skeleton, EmptyState, ErrorState } from '../../components/ui/States';
+import { Skeleton, EmptyState, ErrorState, RowsSkeleton } from '../../components/ui/States';
 
 const visuals = {
   javascript: { icon: Braces, tone: 'amber' },
@@ -38,7 +38,7 @@ export function Practice() {
   }
   return <div className="space-y-6">
     <header><h1 className="text-3xl font-semibold tracking-tight">Practice</h1><p className="mt-2 text-sm text-muted">Choose a topic and work through technical questions.</p></header>
-    {topics.isPending ? <div role="status" aria-label="Loading topics" className="grid grid-cols-2 gap-3 xl:grid-cols-3">{[1,2,3,4].map(i => <Skeleton key={i} className="h-32" />)}</div>
+    {topics.isPending ? <div role="status" aria-label="Loading topics" className="grid grid-cols-2 gap-3 xl:grid-cols-3">{[1,2,3,4].map(i => <div key={i} className="workspace-panel flex items-center gap-3 rounded-lg p-3"><Skeleton className="size-11 shrink-0"/><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3"/><Skeleton className="h-3 w-4/5"/></div></div>)}</div>
       : topics.isError ? <ErrorState title="Couldn't load topics" description="Check your connection and try again." onRetry={() => void topics.refetch()} />
       : !topics.data?.data.length ? <EmptyState title="No topics yet" description="Published topics will appear here." />
       : <div className="workspace-panel flex flex-wrap gap-2 rounded-xl p-3">
@@ -60,7 +60,7 @@ export function Practice() {
       </div>
       <div className="mt-5"><label className="sr-only" htmlFor="practice-search">Search current page</label><div className="relative"><Search size={17} className="absolute left-3 top-3.5 text-muted"/><input id="practice-search" className="field pl-10!" value={search} maxLength={160} onChange={e=>setSearch(e.target.value)} placeholder="Search questions on this page"/></div><p className="mt-2 text-xs text-muted">Search applies to the loaded page. Use topic and difficulty filters to narrow the full catalogue.</p></div>
       <div className="mt-5">
-        {questions.isPending ? <div role="status" aria-label="Loading questions" className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-16" />)}</div>
+        {questions.isPending ? <RowsSkeleton count={3} label="Loading questions"/>
           : questions.isError ? <ErrorState title="Couldn't load questions" description="Check your connection and try again." onRetry={() => void questions.refetch()} />
           : !questions.data?.data.length ? <EmptyState title="No questions found" description="Try another topic or difficulty, or check back when questions are published." />
           : !visible.length?<EmptyState title="No matches on this page" description="Clear search or try another page."/>:<ul className="divide-y divide-line rounded-lg border border-line">{visible.map(q => <li key={q.id}><Link to={'/practice/' + encodeURIComponent(q.id)} state={{back:'/practice?'+params.toString()}} className="nav-item flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-4"><div className="min-w-0"><p className="break-words font-medium">{q.title}</p><p className="mt-1 text-xs capitalize text-muted">{q.kind}</p></div><div className="flex items-center gap-4"><span className={'difficulty difficulty-' + q.difficulty}>{q.difficulty}</span><ChevronRight size={18} className="text-muted"/></div></Link></li>)}</ul>}

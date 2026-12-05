@@ -10,7 +10,7 @@ const Workspace=lazy(()=>import('./Workspace'));
 function QuestionContent({ id }: { id: string }) {
   const question = useQuestion(id);
   const [revealed, setRevealed] = useState(false);
-  if (question.isPending) return <div role="status" aria-label="Loading question" className="space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div>;
+  if (question.isPending) return <div role="status" aria-label="Loading question" className="space-y-4"><div className="workspace-panel space-y-5 rounded-xl p-6"><div className="flex gap-2"><Skeleton className="h-5 w-16"/><Skeleton className="h-5 w-20"/></div><Skeleton className="h-8 w-2/3"/><div className="space-y-3 border-t border-line pt-5"><Skeleton className="h-4 w-20"/><Skeleton className="h-4 w-full"/><Skeleton className="h-4 w-5/6"/><Skeleton className="h-4 w-3/5"/></div><Skeleton className="h-11 w-36"/></div></div>;
   if (question.isError || !question.data) return <ErrorState title="Question unavailable" description="It may have been archived, or your connection may be interrupted." onRetry={() => void question.refetch()} />;
   const q = question.data.data;
   return <article className="workspace-panel rounded-xl p-5 sm:p-8">

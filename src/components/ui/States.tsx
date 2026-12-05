@@ -20,3 +20,13 @@ export function ErrorState({title,description,onRetry,onBack,code,fullPage=false
  {(onRetry||onBack)&&<div className="flex flex-wrap gap-2">{onRetry&&<Button variant="primary" onClick={onRetry}><RefreshCw size={16}/>{retryLabel}</Button>}{onBack&&<Button onClick={onBack}><ArrowLeft size={16}/>Go back</Button>}</div>}
  </div></section></div>;
 }
+
+export function RowsSkeleton({count=4,label='Loading records'}:{count?:number;label?:string}){
+ return <div role="status" aria-label={label} aria-busy="true" className="divide-y divide-line rounded-lg border border-line">{Array.from({length:count},(_,i)=><div key={i} className="flex items-center justify-between gap-4 px-4 py-4"><div className="min-w-0 flex-1 space-y-2"><Skeleton className={i%2?'h-4 w-3/5':'h-4 w-4/5'}/><Skeleton className="h-3 w-1/3"/></div><Skeleton className="h-6 w-14 shrink-0 rounded-full!"/></div>)}</div>;
+}
+export function MetricSkeletons({labels}:{labels:string[]}){
+ return <div role="status" aria-label="Loading statistics" aria-busy="true" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{labels.map(label=><section key={label} className="workspace-panel rounded-2xl p-5"><p className="text-sm text-muted">{label}</p><Skeleton className="mt-3 h-9 w-20"/></section>)}</div>;
+}
+export function RecommendationSkeleton(){
+ return <section role="status" aria-label="Loading recommendation" aria-busy="true" className="workspace-panel rounded-2xl p-5"><h2 className="font-semibold">Recommended next step</h2><div className="mt-3 space-y-2"><Skeleton className="h-4 w-4/5"/><Skeleton className="h-4 w-2/5"/><Skeleton className="mt-4 h-5 w-32"/></div></section>;
+}
