@@ -45,12 +45,12 @@ export function WorkspaceShell({navigation,brand,heading,mark:Mark,switchTo,swit
         {switchTo&&<Link to={switchTo} className="rounded-lg border border-line px-3 py-3 text-sm font-medium">{switchLabel}</Link>}
         <div className="mt-auto hidden min-w-0 border-t border-line pt-4 lg:block"><p className="truncate text-sm font-medium">{data?.user?.name}</p><p className="truncate text-xs text-muted">{data?.user?.email}</p></div>
       </aside>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col lg:min-h-dvh">
         <header className="workspace-header sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm"><span className="text-muted">{heading}</span>{current&&<><span className="text-muted">/</span><span className="font-semibold">{current.label}</span></>}</div>
           <div className="flex flex-wrap items-center gap-2"><ThemeSelect /><Button pending={pending} onClick={() => setConfirm(true)}><LogOut size={16} aria-hidden="true" /> Sign out</Button></div>
         </header>
-        <main id="workspace" tabIndex={-1} className="mx-auto min-w-0 max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8"><AppErrorBoundary key={location.pathname} fullPage={false}><Suspense fallback={<Loader label="Opening page…"/>}><Outlet /></Suspense></AppErrorBoundary></main>
+        <main id="workspace" tabIndex={-1} className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8"><AppErrorBoundary key={location.pathname} fullPage={false}><Suspense fallback={<Loader fill label="Opening page…"/>}><Outlet /></Suspense></AppErrorBoundary></main>
       </div>
     </div>
     <ConfirmDialog open={confirm} title="Sign out?" description="You can sign in again at any time." confirmLabel="Sign out" pending={pending} onCancel={() => setConfirm(false)} onConfirm={() => void signOut()} />
