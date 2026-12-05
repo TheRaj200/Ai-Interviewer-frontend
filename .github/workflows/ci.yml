@@ -19,6 +19,7 @@ jobs:
           node-version: '24'
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm typecheck
+      - run: node --test tests/device-check.test.mjs
       - run: pnpm build
       - uses: actions/upload-artifact@v4
         with:
