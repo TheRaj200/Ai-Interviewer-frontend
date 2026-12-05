@@ -1,8 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
+import { PromptView } from '../../components/ui/PromptView';
+import { pickBrowserVoice, playNaturalSpeech, toSpokenIntro } from './speech';
 import type { Interview } from './api';
 
 type Props = {
+  interviewId: string;
+  provider?: Interview['selection']['provider'];
   question: NonNullable<Interview['question']>;
   language: Interview['selection']['language'];
   remaining: string;
@@ -13,42 +17,44 @@ type Props = {
   dialog: ReactNode;
 };
 
-export function CodingIntroduction({question, language, remaining, busy, error, onBegin, onExit, dialog}: Props) {
-  const [voice, setVoice] = useState<SpeechSynthesisVoice>();
+export function CodingIntroduction({interviewId, provider, question, language, remaining, busy, error, onBegin, onExit, dialog}: Props) {
+  const [hasSpeech, setHasSpeech] = useState(provider === 'groq' && language === 'english');
   const [speaking, setSpeaking] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  const stopRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     const synth = window.speechSynthesis;
-    if (!synth) return;
-    const prefix = language === 'english' ? 'en' : 'hi';
-    const refresh = () => setVoice(synth.getVoices().find(v => v.localService && v.lang.split('-')[0] === prefix));
-    refresh();
-    synth.addEventListener('voiceschanged', refresh);
-    return () => {
-      synth.removeEventListener('voiceschanged', refresh);
-      synth.cancel();
+    const refresh = () => {
+      const browserReady = !!synth && !!pickBrowserVoice(synth.getVoices(), language);
+      setHasSpeech((provider === 'groq' && language === 'english') || browserReady);
     };
-  }, [language]);
+    refresh();
+    synth?.addEventListener('voiceschanged', refresh);
+    return () => {
+      synth?.removeEventListener('voiceschanged', refresh);
+      stopRef.current?.();
+      stopRef.current = null;
+    };
+  }, [language, provider]);
 
   function readAloud() {
-    const synth = window.speechSynthesis;
     if (speaking) {
-      synth.cancel();
+      stopRef.current?.();
+      stopRef.current = null;
       setSpeaking(false);
       return;
     }
-    if (!voice) return;
-    const speech = new SpeechSynthesisUtterance(question.prompt);
-    speech.voice = voice;
-    speech.lang = voice.lang;
-    speech.onend = () => setSpeaking(false);
-    speech.onerror = event => {
-      setSpeaking(false);
-      setAudioError(event.error !== 'canceled' && event.error !== 'interrupted');
-    };
     setAudioError(false);
     setSpeaking(true);
-    synth.speak(speech);
+    stopRef.current = playNaturalSpeech({
+      interviewId,
+      provider,
+      language,
+      text: toSpokenIntro(question.title, question.prompt),
+      onEnd: () => { stopRef.current = null; setSpeaking(false); },
+      onError: () => { stopRef.current = null; setSpeaking(false); setAudioError(true); },
+    });
   }
 
   return <main className="brand-canvas grid min-h-dvh place-items-center p-4">
@@ -57,11 +63,11 @@ export function CodingIntroduction({question, language, remaining, busy, error, 
         <span>Interview introduction</span><span className="tabular-nums">Time to begin · {remaining}</span>
       </div>
       <h1 className="text-2xl font-semibold">{question.title}</h1>
-      <p className="whitespace-pre-wrap break-words leading-relaxed">{question.prompt}</p>
+      <PromptView text={question.prompt} />
       <p className="text-sm text-muted">Select Start coding before the introduction ends to start your coding timer.</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" pending={busy} onClick={onBegin}>Start coding</Button>
-        {voice && <Button onClick={readAloud}>{speaking ? 'Stop reading' : 'Listen to task'}</Button>}
+        {hasSpeech && <Button onClick={readAloud}>{speaking ? 'Stop reading' : 'Listen to task'}</Button>}
         <Button disabled={busy} onClick={onExit}>End interview</Button>
       </div>
       {audioError && <p role="status">Audio playback stopped. You can read the task above.</p>}

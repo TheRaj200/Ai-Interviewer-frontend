@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
+import { playNaturalSpeech } from './speech';
 import { interviewRequest, type Selection, type TranscriptTurn } from './api';
 
 type Props={id:string;language:Selection['language'];enabled:boolean;onTranscript:(turn:TranscriptTurn)=>void};
@@ -15,6 +16,8 @@ export default function GroqVoice({id,language,enabled,onTranscript}:Props) {
   const generation=useRef(0);
   const recorder=useRef<MediaRecorder|null>(null);
   const controller=useRef<AbortController|null>(null);
+  const stopSpeech=useRef<(() => void) | null>(null);
+  const history=useRef<TranscriptTurn[]>([]);
   const timer=useRef<number|undefined>(undefined);
 
   useEffect(()=>{
@@ -32,20 +35,21 @@ export default function GroqVoice({id,language,enabled,onTranscript}:Props) {
         rec.stream.getTracks().forEach(track=>track.stop());
         recorder.current=null;
       }
-      window.speechSynthesis?.cancel();
+      stopSpeech.current?.();
+      stopSpeech.current=null;
     };
   },[enabled,id]);
 
   function speak(text:string) {
-    const synth=window.speechSynthesis;
-    const lang=language==='english'?'en':'hi';
-    const voice=synth?.getVoices().find(v=>v.localService&&v.lang.split('-')[0]===lang);
-    if(!voice)return;
-    synth.cancel();
-    const utterance=new SpeechSynthesisUtterance(text);
-    utterance.voice=voice;
-    utterance.lang=voice.lang;
-    synth.speak(utterance);
+    stopSpeech.current?.();
+    stopSpeech.current = playNaturalSpeech({
+      interviewId: id,
+      provider: 'groq',
+      language,
+      text,
+      onEnd: () => { stopSpeech.current = null; },
+      onError: () => { stopSpeech.current = null; },
+    });
   }
 
   async function send(blob?:Blob) {
@@ -60,9 +64,14 @@ export default function GroqVoice({id,language,enabled,onTranscript}:Props) {
         form.set('audio',blob,blob.type.includes('mp4')?'answer.mp4':'answer.webm');
         form.set('consent','true');
         form.set('question',question);
+        if(history.current.length) form.set('history',JSON.stringify(history.current.slice(-8)));
       }
       const reply=await interviewRequest<Reply>('/interviews/'+id+'/groq-turn','POST',form,request.signal);
       if(request.signal.aborted)return;
+      const nextHistory=[...history.current];
+      if(reply.answer) nextHistory.push({speaker:'candidate',text:reply.answer.slice(0,1500)});
+      if(reply.question) nextHistory.push({speaker:'interviewer',text:reply.question.slice(0,1500)});
+      history.current=nextHistory.slice(-10);
       if(review){
         if(reply.answer)onTranscript({speaker:'candidate',text:reply.answer});
         onTranscript({speaker:'interviewer',text:reply.question});
@@ -87,7 +96,8 @@ export default function GroqVoice({id,language,enabled,onTranscript}:Props) {
     try {
       const mime=typeof MediaRecorder!=='undefined' && ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
       if(!mime)throw new Error('This browser cannot record a supported audio format.');
-      window.speechSynthesis?.cancel();
+      stopSpeech.current?.();
+      stopSpeech.current=null;
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
       if(!active.current||generation.current!==attempt){stream.getTracks().forEach(t=>t.stop());return;}
       const rec=new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:32000});
