@@ -12,6 +12,6 @@ export class AppErrorBoundary extends Component<{children:ReactNode;fullPage?:bo
  }
  render(){
   if(!this.state.failed)return this.props.children;
-  return <ErrorState fullPage={this.props.fullPage??true} title="This page couldn't load" description="An unexpected application error occurred. Retry this page or return to the workspace. Your account has not been changed." code={this.state.reference||undefined} onRetry={()=>window.location.reload()} retryLabel="Reload page" onBack={()=>window.location.assign('/home')}/>;
+  return <ErrorState fullPage={this.props.fullPage??true} title="This page couldn't load" description="An unexpected application error occurred. Retry this page or return to the workspace. Your account has not been changed." {...(this.state.reference?{code:this.state.reference}:{})} onRetry={()=>window.location.reload()} retryLabel="Reload page" onBack={()=>window.location.assign('/home')}/>;
  }
 }
