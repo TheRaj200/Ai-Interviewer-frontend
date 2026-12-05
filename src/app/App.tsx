@@ -8,6 +8,7 @@ import { RequireAdmin, RoleHome } from '../features/admin/access';
 const Landing=lazy(()=>import('../features/public/Landing').then(m=>({default:m.Landing})));
 const Help=lazy(()=>import('../features/user/Help').then(m=>({default:m.Help})));
 const Leaderboard = lazy(() => import('../features/leaderboard/Leaderboard').then(m => ({default:m.Leaderboard})));
+const Performance=lazy(()=>import('../features/dashboard/Performance').then(m=>({default:m.Performance})));
 const History = lazy(() => import('../features/dashboard/History').then(m => ({default:m.History})));
 const Configure = lazy(() => import('../features/interview/Configure').then(m => ({default:m.Configure})));
 const Room = lazy(() => import('../features/interview/Room').then(m => ({default:m.Room})));
@@ -41,6 +42,7 @@ export function App() {
       <Route element={<UserLayout />}>
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/history" element={<History />} />
+      <Route path="/performance" element={<Performance/>}/>
       <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="/help" element={<Help/>}/>
