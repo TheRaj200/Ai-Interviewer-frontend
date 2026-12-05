@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { AppErrorBoundary } from '../ui/AppErrorBoundary';
+import { Loader } from '../ui/Loader';
 import { LogOut } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -48,7 +50,7 @@ export function WorkspaceShell({navigation,brand,heading,mark:Mark,switchTo,swit
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm"><span className="text-muted">{heading}</span>{current&&<><span className="text-muted">/</span><span className="font-semibold">{current.label}</span></>}</div>
           <div className="flex flex-wrap items-center gap-2"><ThemeSelect /><Button pending={pending} onClick={() => setConfirm(true)}><LogOut size={16} aria-hidden="true" /> Sign out</Button></div>
         </header>
-        <main id="workspace" tabIndex={-1} className="mx-auto min-w-0 max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8"><Outlet /></main>
+        <main id="workspace" tabIndex={-1} className="mx-auto min-w-0 max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8"><AppErrorBoundary key={location.pathname} fullPage={false}><Suspense fallback={<Loader label="Opening page…"/>}><Outlet /></Suspense></AppErrorBoundary></main>
       </div>
     </div>
     <ConfirmDialog open={confirm} title="Sign out?" description="You can sign in again at any time." confirmLabel="Sign out" pending={pending} onCancel={() => setConfirm(false)} onConfirm={() => void signOut()} />

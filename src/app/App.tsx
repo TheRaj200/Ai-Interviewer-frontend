@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes, Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Route, Routes, Navigate, useSearchParams } from 'react-router-dom';
 import { Login } from '../features/auth/Login';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { UserLayout } from '../layouts/UserLayout';
-import { Skeleton } from '../components/ui/States';
+import { Loader } from '../components/ui/Loader';
+import { ErrorState } from '../components/ui/States';
 import { RequireAdmin, RoleHome } from '../features/admin/access';
 const Landing=lazy(()=>import('../features/public/Landing').then(m=>({default:m.Landing})));
 const Help=lazy(()=>import('../features/user/Help').then(m=>({default:m.Help})));
@@ -30,11 +31,11 @@ function AdminHome(){
  return <AdminOverview/>;
 }
 function NotFound() {
-  return <main className="mx-auto max-w-xl px-6 py-20"><h1 className="text-2xl font-semibold">Page not found</h1><Link className="mt-4 inline-block underline" to="/">Return home</Link></main>;
+  return <ErrorState fullPage kind="not-found" title="Page not found" description="The requested page may have moved or no longer exists." onBack={()=>window.location.assign("/")}/>;
 }
 
 export function App() {
-  return <Suspense fallback={<div role="status" aria-label="Loading page" className="mx-auto max-w-5xl space-y-4 p-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-64" /></div>}><Routes>
+  return <Suspense fallback={<Loader fullPage label="Opening workspace…"/>}><Routes>
     <Route path="/" element={<Landing/>} />
     <Route path="/login" element={<Login />} />
     <Route element={<RequireAuth />}>

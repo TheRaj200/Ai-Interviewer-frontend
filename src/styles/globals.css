@@ -134,3 +134,16 @@ dialog[open] { animation: dialog-enter 160ms ease-out; }
 .workspace-panel{background:var(--surface);border:1px solid var(--line);}
 .workspace-frame .brand-glass{background:var(--surface);border-color:var(--line);box-shadow:none;backdrop-filter:none;}
 @media(min-width:1024px){.workspace-sidebar{border-right:1px solid var(--line);border-bottom:0;}}
+
+/* Shared loading and recovery states */
+.app-spinner{display:inline-block;width:36px;height:36px;flex-shrink:0;border:3px solid color-mix(in srgb,currentColor 15%,transparent);border-top-color:currentColor;border-right-color:currentColor;border-radius:50%;color:var(--accent);animation:app-spin .8s linear infinite;}
+.app-spinner-small{width:16px;height:16px;border-width:2px;color:inherit;}
+@keyframes app-spin{to{transform:rotate(360deg);}}
+.state-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);}
+.state-icon-error{color:#b91c1c;background:#fee2e2;}
+:root[data-theme="dark"] .state-icon-error{color:#fca5a5;background:#482435;}
+@media(prefers-reduced-motion:reduce){.app-spinner{animation:none;}}
+.skeleton{position:relative;overflow:hidden;animation:none;}
+.skeleton::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 6%,transparent),transparent);animation:content-shimmer 1.5s ease-in-out infinite;}
+@keyframes content-shimmer{to{transform:translateX(100%);}}
+@media(prefers-reduced-motion:reduce){.skeleton::after{animation:none;}}

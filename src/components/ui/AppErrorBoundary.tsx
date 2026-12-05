@@ -1,18 +1,17 @@
 import { Component } from 'react';
-import type { ReactNode } from 'react';
-import { Button } from './Button';
-
-export class AppErrorBoundary extends Component<{children:ReactNode},{failed:boolean}> {
-  state = {failed:false};
-  static getDerivedStateFromError() { return {failed:true}; }
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return <main className="brand-canvas flex min-h-dvh items-center justify-center p-6">
-      <section role="alert" className="brand-glass w-full max-w-md rounded-2xl p-6">
-        <h1 className="text-xl font-semibold">Something went wrong</h1>
-        <p className="mt-2 text-sm text-muted">Reload the application to try again.</p>
-        <Button variant="primary" className="mt-5" onClick={()=>window.location.reload()}>Reload application</Button>
-      </section>
-    </main>;
-  }
+import type { ReactNode, ErrorInfo } from 'react';
+import { ErrorState } from './States';
+export class AppErrorBoundary extends Component<{children:ReactNode;fullPage?:boolean},{failed:boolean;reference:string}> {
+ state={failed:false,reference:''};
+ static getDerivedStateFromError(){return {failed:true};}
+ componentDidCatch(error:Error,info:ErrorInfo){
+  const reference='UI-'+Math.random().toString(36).slice(2,10).toUpperCase();
+  this.setState({reference});
+  // Avoid sending raw exception strings, user data or credentials to a server.
+  console.error('UI render failure',reference,error.name,info.componentStack);
+ }
+ render(){
+  if(!this.state.failed)return this.props.children;
+  return <ErrorState fullPage={this.props.fullPage??true} title="This page couldn't load" description="An unexpected application error occurred. Retry this page or return to the workspace. Your account has not been changed." code={this.state.reference||undefined} onRetry={()=>window.location.reload()} retryLabel="Reload page" onBack={()=>window.location.assign('/home')}/>;
+ }
 }
