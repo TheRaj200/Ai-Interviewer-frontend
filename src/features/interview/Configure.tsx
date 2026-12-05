@@ -10,7 +10,7 @@ import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Fields';
 import { ErrorState,Skeleton,EmptyState } from '../../components/ui/States';
 import {Preflight,type Readiness} from './Preflight';
-import { interviewRequest } from './api';
+import { GenerationFailed, interviewRequest } from './api';
 import type { Interview,Selection } from './api';
 
 export function Configure(){
@@ -24,7 +24,7 @@ export function Configure(){
  async function start(e:FormEvent){e.preventDefault();if(busy||!form.topicSlug||!ready)return;setBusy(true);setError('');
  const fingerprint=JSON.stringify(form);if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,id:crypto.randomUUID()};
  try{const result=await interviewRequest<Interview>('/interviews','POST',{...form,requestId:request.current.id,supportsIntroduction:true});if(result.status==='terminated'){request.current=null;throw new Error('Question generation ended. Start a new interview.');}navigate('/interview/'+result.id);}
- catch(e){setError(e instanceof Error?e.message:'Unable to start');await active.refetch();}finally{setBusy(false);}}
+ catch(e){if(e instanceof GenerationFailed)request.current=null;setError(e instanceof Error?e.message:'Unable to start');await active.refetch();}finally{setBusy(false);}}
  return <div className="space-y-6"><header><h1 className="text-3xl font-semibold tracking-tight">Interview setup</h1><p className="mt-2 text-sm text-muted">Configure a technical interview powered by Gemini.</p></header>
  <section className="auth-preview rounded-2xl p-6 sm:p-8"><Terminal className="text-violet-200" size={28}/><h2 className="mt-4 text-2xl font-semibold">Technical interview</h2><p className="auth-preview-muted mt-2 text-sm">AI-generated questions. Server-controlled timing. No manual pause.</p></section>
  {active.isPending||credential.isPending||topics.isPending?<Skeleton className="h-64"/>:active.isError||credential.isError||topics.isError?<ErrorState title="Unable to load setup" description="Check your connection." onRetry={()=>{void active.refetch();void credential.refetch();void topics.refetch();}}/>:active.data?<section className="brand-glass rounded-2xl p-6"><h2 className="font-semibold">Interview already active</h2><p className="mt-2 text-sm text-muted">Reconnect to your current interview if it is still available.</p><Link className="primary-action mt-4 inline-flex rounded-lg px-4 py-3 text-sm font-medium" to={'/interview/'+active.data.id}>Open interview</Link></section>:!credential.data?.data.connected?<EmptyState title="Connect Gemini first" description="Your own API key powers interview generation." action={<Link to="/settings" className="accent-indigo underline">Open settings</Link>}/>:!topics.data?.data.length?<EmptyState title="No topics available" description="Ask an administrator to create an active topic."/>:<form onSubmit={start} className="brand-glass space-y-5 rounded-2xl p-5 sm:p-8">
