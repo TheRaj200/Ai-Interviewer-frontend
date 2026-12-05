@@ -12,6 +12,9 @@ const Room = lazy(() => import('../features/interview/Room').then(m => ({default
 const Settings = lazy(() => import('../features/settings/Settings').then(m => ({ default: m.Settings })));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout').then(m=>({default:m.AdminLayout})));
 const Monitoring = lazy(() => import('../features/admin/Monitoring').then(m=>({default:m.Monitoring})));
+const AnalyticsPage = lazy(()=>import('../features/admin/Insights').then(m=>({default:m.AnalyticsPage})));
+const ScoringPage = lazy(()=>import('../features/admin/Insights').then(m=>({default:m.ScoringPage})));
+const LeaderboardAuditPage = lazy(()=>import('../features/admin/Insights').then(m=>({default:m.LeaderboardAuditPage})));
 const AdminOverview = lazy(() => import('../features/admin/Overview').then(m=>({default:m.AdminOverview})));
 const Admin = lazy(() => import('../features/admin/Admin').then(m => ({ default: m.Admin })));
 const Dashboard = lazy(() => import('../features/dashboard/Dashboard').then(m => ({ default: m.Dashboard })));
@@ -50,6 +53,9 @@ export function App() {
       <Route path="users" element={<Monitoring key="users" kind="users"/>}/>
       <Route path="interviews" element={<Monitoring key="interviews" kind="interviews"/>}/>
       <Route path="audit" element={<Monitoring key="audit" kind="audit-logs"/>}/>
+      <Route path="analytics" element={<AnalyticsPage/>}/>
+      <Route path="scoring" element={<ScoringPage/>}/>
+      <Route path="leaderboard" element={<LeaderboardAuditPage/>}/>
       <Route path="logs" element={<Monitoring key="logs" kind="error-logs"/>}/>
     </Route></Route>
     <Route path="/interview/:id" element={<Room />} /></Route>
