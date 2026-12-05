@@ -23,7 +23,7 @@ export function Configure(){
  function change(patch:Partial<Selection>){setForm(f=>({...f,...patch}));request.current=null;}
  async function start(e:FormEvent){e.preventDefault();if(busy||!form.topicSlug||!ready)return;setBusy(true);setError('');
  const fingerprint=JSON.stringify(form);if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,id:crypto.randomUUID()};
- try{const result=await interviewRequest<Interview>('/interviews','POST',{...form,requestId:request.current.id});if(result.status==='terminated'){request.current=null;throw new Error('Question generation ended. Start a new interview.');}navigate('/interview/'+result.id);}
+ try{const result=await interviewRequest<Interview>('/interviews','POST',{...form,requestId:request.current.id,supportsIntroduction:true});if(result.status==='terminated'){request.current=null;throw new Error('Question generation ended. Start a new interview.');}navigate('/interview/'+result.id);}
  catch(e){setError(e instanceof Error?e.message:'Unable to start');await active.refetch();}finally{setBusy(false);}}
  return <div className="space-y-6"><header><h1 className="text-3xl font-semibold tracking-tight">Interview setup</h1><p className="mt-2 text-sm text-muted">Configure a technical interview powered by Gemini.</p></header>
  <section className="auth-preview rounded-2xl p-6 sm:p-8"><Terminal className="text-violet-200" size={28}/><h2 className="mt-4 text-2xl font-semibold">Technical interview</h2><p className="auth-preview-muted mt-2 text-sm">AI-generated questions. Server-controlled timing. No manual pause.</p></section>

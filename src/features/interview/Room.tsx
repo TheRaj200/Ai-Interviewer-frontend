@@ -6,13 +6,14 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Loader } from '../../components/ui/Loader';
 import { ErrorState } from '../../components/ui/States';
 import { Feedback } from './Feedback';
+import { CodingIntroduction } from './CodingIntroduction';
 import { Camera } from './Camera';
 import { interviewRequest } from './api';
 import type { Interview,TranscriptTurn } from './api';
 const Voice=lazy(()=>import('./Voice').then(m=>({default:m.Voice})));
 const Runner=lazy(()=>import('./Runner').then(m=>({default:m.Runner})));
 const Editor=lazy(()=>import('./Editor'));
-const isLive=(row:Interview)=>['active','generating','extension_offer','followup'].includes(row.status);
+const isLive=(row:Interview)=>['active','introduction','generating','extension_offer','followup'].includes(row.status);
 function Workspace({id}:{id:string}){
  const path='/interviews/'+id;
  const [transcription,setTranscription]=useState(false);const [turns,setTurns]=useState<TranscriptTurn[]>([]);const [voiceStarted,setVoiceStarted]=useState(false);
@@ -24,7 +25,7 @@ function Workspace({id}:{id:string}){
  if(!initialized.current&&next.status!=='generating'){initialized.current=true;local.current=next.draft??'';saved.current=local.current;setCode(local.current);}
  },[]);
  const sync=useCallback(async()=>{const next=await interviewRequest<Interview>(path);apply(next);return next;},[path,apply]);
- const operation=useCallback(async(action:'tick'|'submit'|'extend'|'decline'|'terminate'|'finish')=>{
+ const operation=useCallback(async(action:'begin'|'tick'|'submit'|'extend'|'decline'|'terminate'|'finish')=>{
  if(locked.current){if(action!=='tick')setError('Synchronizing your interview. Retry the action after synchronization.');return;}locked.current=true;if(action!=='tick')setBusy(true);
  try{
  let current=latest.current??await sync();
@@ -35,7 +36,8 @@ function Workspace({id}:{id:string}){
  if(!isLive(current))return;
  if((action==='tick'||action==='submit')&&current.status==='active'&&current.selection.kind!=='theory'&&local.current!==saved.current){
  const snapshot=local.current;current=await interviewRequest<Interview>(path+'/draft','PUT',{expectedRevision:current.revision,code:snapshot});saved.current=snapshot;apply(current);}
- if(action==='finish'){apply(await interviewRequest<Interview>(path+'/finish','POST',{expectedRevision:current.revision}));}
+ if(action==='begin'){apply(await interviewRequest<Interview>(path+'/begin-coding','POST',{expectedRevision:current.revision}));}
+ else if(action==='finish'){apply(await interviewRequest<Interview>(path+'/finish','POST',{expectedRevision:current.revision}));}
  else if(action==='submit'){if(local.current!==saved.current)throw new Error('Code changed during save. Submit again.');apply(await interviewRequest<Interview>(path+'/submit','POST',{expectedRevision:current.revision}));}
  else if(action==='extend'||action==='decline'){apply(await interviewRequest<Interview>(path+'/extension','POST',{expectedRevision:current.revision,accept:action==='extend'}));}
  else if(action==='tick'&&performance.now()-lastHeartbeat.current>=5000){apply(await interviewRequest<Interview>(path+'/heartbeat','POST'));lastHeartbeat.current=performance.now();}
@@ -49,6 +51,11 @@ function Workspace({id}:{id:string}){
  if(!row)return <main className="brand-canvas min-h-dvh p-6">{error?<ErrorState title="Could not load interview" description={error} onRetry={()=>void operation('tick')}/>:<Loader label="Synchronizing interview…"/>}<Link to="/interviews" className="mt-4 inline-block accent-indigo">Back to setup</Link></main>;
  if(!isLive(row))return row.status==='submitted'?<Feedback id={id} initial={row.evaluation??null} transcript={turns} clearTranscript={()=>setTurns([])}/>:<main className="brand-canvas flex min-h-dvh items-center justify-center p-5"><section className="brand-glass w-full max-w-lg space-y-4 rounded-2xl p-8"><h1 className="text-2xl font-semibold">Interview ended</h1><p className="text-sm text-muted">This interview cannot be resumed. No leaderboard points were awarded.</p><Link to="/interviews" className="primary-action inline-flex rounded-lg px-4 py-3 text-sm">Back to interviews</Link></section></main>;
  const time=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+ if(row.status==='introduction' && row.question) return <CodingIntroduction
+   question={row.question} language={row.selection.language} remaining={time} busy={busy} error={error}
+   onBegin={()=>void operation('begin')} onExit={()=>setConfirm(true)}
+   dialog={<ConfirmDialog open={confirm} title="End interview?" description="This closes the interview before coding begins." confirmLabel="End interview" destructive pending={busy} onCancel={()=>setConfirm(false)} onConfirm={()=>void operation('terminate')}/>}
+ />;
  const offer=row.status==='extension_offer';
  const followup=row.status==='followup';
  const voiceRound=followup||row.selection.kind==='theory';
