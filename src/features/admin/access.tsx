@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Outlet, Link } from 'react-router-dom';
 import { useAuthSession } from '../auth/client';
+import {RestoringSession} from '../auth/SessionStatus';
 import { api } from '../../lib/api';
 import { Loader } from '../../components/ui/Loader';
 import { ErrorState } from '../../components/ui/States';
@@ -19,7 +20,7 @@ export function RequireAdmin() {
 
 export function RoleHome(){
  const profile=useProfile();
- if(profile.isPending)return <Loader fullPage label="Opening your workspace…"/>;
+ if(profile.isPending)return <RestoringSession/>;
  if(profile.isError)return <main className="mx-auto max-w-lg p-6"><ErrorState title="Could not verify account role" description="Check your connection and retry." onRetry={()=>void profile.refetch()}/></main>;
  return <Navigate to={profile.data?.data.role==='admin'?'/admin':'/dashboard'} replace/>;
 }

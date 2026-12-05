@@ -3,6 +3,7 @@ import { Terminal, Mic, Code2, ArrowUpRight, ChartNoAxesCombined } from 'lucide-
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { authClient, useAuthSession } from './client';
 import { Button } from '../../components/ui/Button';
+import {RestoringSession,SessionUnavailable,sessionUnavailable} from './SessionStatus';
 import { ThemeSelect } from '../../components/ui/ThemeSelect';
 
 export function Login() {
@@ -11,7 +12,7 @@ export function Login() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   async function signIn() {
-    if (pending) return;
+    if (pending || session.isPending || sessionUnavailable(session) || session.data) return;
     setPending(true);
     setError('');
     try {
@@ -27,6 +28,8 @@ export function Login() {
       setPending(false);
     }
   }
+  if (session.isPending) return <RestoringSession/>;
+  if (sessionUnavailable(session)) return <SessionUnavailable session={session}/>;
   if (session.data) return <Navigate to="/home" replace />;
   return (
     <main className="brand-canvas min-h-dvh px-5 py-6 sm:px-10 lg:px-14">
@@ -62,10 +65,9 @@ export function Login() {
           <div className="p-7 sm:p-10">
             <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">Continue with your Google account to access your workspace.</p>
-            <Button variant="primary" className="mt-8 w-full" pending={pending} disabled={session.isPending} onClick={() => void signIn()}>
+            <Button variant="primary" className="mt-8 w-full" pending={pending} onClick={() => void signIn()}>
               Continue with Google <ArrowUpRight size={16} aria-hidden="true" />
             </Button>
-            {session.invalid && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">Unexpected authentication response. Check the API URL configuration.</p>}
             {(error || params.has('error')) && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">{error || 'Sign-in was not completed. Please try again.'}</p>}
           </div>
         </section>
