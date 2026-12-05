@@ -12,15 +12,17 @@ import { ErrorState, Skeleton } from '../../components/ui/States';
 
 type Status = { connected: boolean; updatedAt: string | null };
 const diagnosticCodes=new Set(['AI_GENERATION_DENIED','INVALID_AI_KEY','AI_MODEL_UNAVAILABLE','AI_PERMISSION_DENIED','AI_VALIDATION_FAILED','AI_UNAVAILABLE','AI_RATE_LIMITED']);
-const messages: Record<string,string> = {
-  REAUTH_REQUIRED: 'Sign out and sign in again before changing your API key.',
-  INVALID_AI_KEY: 'Gemini rejected this key or it cannot access the configured model.',
-  AI_RATE_LIMITED: 'Gemini rate limit reached. Try again later.',
-  RATE_LIMITED: 'Too many attempts. Try again shortly.',
-  AI_UNAVAILABLE: 'Gemini could not be reached. Try again later.',
-  AI_KEY_REQUIRED: 'Connect a Gemini API key first.',
-  CREDENTIAL_CONFLICT: 'Your credential changed in another request. Refresh and try again.',
-};
+function providerMessages(name: string): Record<string,string> {
+  return {
+    REAUTH_REQUIRED: 'Sign out and sign in again before changing your API key.',
+    INVALID_AI_KEY: name+' rejected this key or it cannot access the configured model.',
+    AI_RATE_LIMITED: name+' rate limit reached. Try again later.',
+    RATE_LIMITED: 'Too many attempts. Try again shortly.',
+    AI_UNAVAILABLE: name+' could not be reached. Try again later.',
+    AI_KEY_REQUIRED: 'Connect a '+name+' API key first.',
+    CREDENTIAL_CONFLICT: 'Your credential changed in another request. Refresh and try again.',
+  };
+}
 async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string, admin = false, provider:Provider='gemini') {
   const url = new URL((admin?'/api/v1/admin/ai/credentials':'/api/v1'+credentialPath(provider))+(method==='POST'?'/validate':''), import.meta.env.VITE_API_URL || window.location.origin);
   const response = await fetch(url, {
@@ -34,6 +36,7 @@ async function credentialRequest(method: 'PUT'|'DELETE'|'POST', key?: string, ad
       const requestId=typeof payload.error.requestId==='string'?payload.error.requestId:'';
       throw new Error(payload.error.message+(requestId?' Request ID: '+requestId:''));
     }
+    const messages = providerMessages(providerName(provider));
     throw new Error(typeof code==='string' && Object.hasOwn(messages,code)?messages[code]:response.status===401?'Your session expired. Sign in again.':response.status===400?'Check your API key format.':'Request failed. Refresh before retrying.');
   }
 }
