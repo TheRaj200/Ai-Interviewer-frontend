@@ -5,6 +5,8 @@ import { RequireAuth } from '../features/auth/RequireAuth';
 import { UserLayout } from '../layouts/UserLayout';
 import { Skeleton } from '../components/ui/States';
 import { RequireAdmin, RoleHome } from '../features/admin/access';
+const Landing=lazy(()=>import('../features/public/Landing').then(m=>({default:m.Landing})));
+const Help=lazy(()=>import('../features/user/Help').then(m=>({default:m.Help})));
 const Leaderboard = lazy(() => import('../features/leaderboard/Leaderboard').then(m => ({default:m.Leaderboard})));
 const History = lazy(() => import('../features/dashboard/History').then(m => ({default:m.History})));
 const Configure = lazy(() => import('../features/interview/Configure').then(m => ({default:m.Configure})));
@@ -32,7 +34,7 @@ function NotFound() {
 
 export function App() {
   return <Suspense fallback={<div role="status" aria-label="Loading page" className="mx-auto max-w-5xl space-y-4 p-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-64" /></div>}><Routes>
-    <Route path="/" element={<Navigate to="/home" replace />} />
+    <Route path="/" element={<Landing/>} />
     <Route path="/login" element={<Login />} />
     <Route element={<RequireAuth />}>
       <Route path="/home" element={<RoleHome />} />
@@ -41,6 +43,7 @@ export function App() {
       <Route path="/history" element={<History />} />
       <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/help" element={<Help/>}/>
       <Route path="/interviews" element={<Configure />} />
       <Route path="/practice" element={<Practice />} />
       <Route path="/practice/:id" element={<Question />} />

@@ -70,6 +70,7 @@ export function Settings({admin=false}:{admin?:boolean} = {}) {
   const connected=status.data?.data.connected===true;
   return <div className="space-y-6">
     <header><h1 className="text-3xl font-semibold tracking-tight">{admin?'Admin AI settings':'Settings'}</h1><p className="mt-2 text-sm text-muted">Manage your AI connection.</p></header>
+    {!admin&&<section className="brand-glass rounded-2xl p-5 sm:p-8"><h2 className="text-xl font-semibold">Google account</h2><p className="mt-3 break-words font-medium">{data?.user.name}</p><p className="mt-1 break-all text-sm text-muted">{data?.user.email}</p><p className="mt-3 text-xs text-muted">Your identity is managed through Google sign-in.</p></section>}
     <section className="brand-glass overflow-hidden rounded-2xl">
       <div className="brand-accent-bar"/>
       <div className="space-y-6 p-5 sm:p-8">

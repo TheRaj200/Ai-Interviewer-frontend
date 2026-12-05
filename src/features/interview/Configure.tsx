@@ -31,7 +31,7 @@ export function Configure(){
  <Select label="Question type" value={form.kind} onChange={e=>change({kind:e.target.value as Selection['kind']})}><option value="coding">Coding</option><option value="debugging">Debugging</option><option value="theory">Theory (voice preview)</option></Select>
  <Select label="Language" value={form.language} onChange={e=>change({language:e.target.value as Selection['language']})}><option value="english">English</option><option value="hindi">Hindi</option><option value="hinglish">Hinglish</option></Select></fieldset>
  <div className="flex flex-wrap gap-4 text-sm text-muted"><span className="flex items-center gap-2"><Code2 size={17}/> {form.kind!=='theory'&&form.difficulty==='hard'?20:10} minutes</span><span className="flex items-center gap-2"><Mic size={17}/> {form.kind==='theory'?'Gemini Live voice':'AI silent during coding'}</span></div>
- <p className="text-sm text-muted">This is an unranked interview preview. Code execution and AI evaluation are not enabled yet.</p>
+ <p className="text-sm text-muted">This is an unranked interview preview. Sample code execution and limited static code feedback are available. Voice scoring and trusted ranking are not enabled.</p>
  {error&&<p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
  <Button type="submit" variant="primary" pending={busy} disabled={!form.topicSlug}>{busy?'Generating question…':'Start interview'}<ArrowRight size={17}/></Button>
  </form>}</div>;
