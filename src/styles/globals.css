@@ -126,3 +126,11 @@ dialog[open] { animation: dialog-enter 160ms ease-out; }
 :root[data-theme="dark"] .difficulty-medium { color:#fde68a; }
 :root[data-theme="dark"] .difficulty-hard { color:#fca5a5; }
 @media (prefers-reduced-motion: reduce) { .nav-item,.topic-card { transition:none; } .topic-card:hover { transform:none; } }
+
+/* Consistent application shell; retain brand gradients on public/hero surfaces. */
+.workspace-frame{background:var(--canvas);min-height:100dvh;}
+.workspace-sidebar{background:var(--surface);border-bottom:1px solid var(--line);}
+.workspace-header{background:var(--surface);border-bottom:1px solid var(--line);}
+.workspace-panel{background:var(--surface);border:1px solid var(--line);}
+.workspace-frame .brand-glass{background:var(--surface);border-color:var(--line);box-shadow:none;backdrop-filter:none;}
+@media(min-width:1024px){.workspace-sidebar{border-right:1px solid var(--line);border-bottom:0;}}

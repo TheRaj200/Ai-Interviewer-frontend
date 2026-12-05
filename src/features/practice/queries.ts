@@ -17,7 +17,9 @@ export function useQuestions(params: string) {
   return useQuery({ queryKey: ['practice', data?.user?.id, params], enabled: !!data, queryFn: ({ signal }) => api<QuestionPage>('/practice/questions?' + params, signal) });
 }
 
+export function isQuestionId(id:string){return /^[a-f0-9]{24}$/i.test(id);}
+
 export function useQuestion(id: string) {
   const { data } = useAuthSession();
-  return useQuery({ queryKey: ['question', data?.user?.id, id], enabled: !!data && /^[a-f0-9]{24}$/i.test(id), queryFn: ({ signal }) => api<{ data: QuestionDetail }>('/practice/questions/' + encodeURIComponent(id), signal) });
+  return useQuery({ queryKey: ['question', data?.user?.id, id], enabled: !!data && isQuestionId(id), queryFn: ({ signal }) => api<{ data: QuestionDetail }>('/practice/questions/' + encodeURIComponent(id), signal) });
 }
